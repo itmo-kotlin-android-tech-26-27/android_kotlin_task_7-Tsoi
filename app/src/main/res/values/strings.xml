@@ -40,6 +40,7 @@
     <string name="add">Добавить</string>
     <string name="cancel">Отмена</string>
     <string name="delete">Удалить</string>
+    <string name="log_out">Выйти</string>
     <string name="switch_user">Выйти из аккаунта</string>
     <string name="manage_coaches">Управление тренерами</string>
     <string name="admin_scope">Все секции, группы и показатели организации</string>

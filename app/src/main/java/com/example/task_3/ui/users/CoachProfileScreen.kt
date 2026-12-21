@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -65,8 +66,21 @@ fun CoachProfileScreen(
             if (uri != null) onPhoto(uri)
         }
     var editing by rememberSaveable { mutableStateOf(false) }
-    Scaffold(topBar = { AppHeader(stringResource(R.string.coach_profile), onBack = onBack) }) {
-        padding ->
+    Scaffold(
+        topBar = { AppHeader(stringResource(R.string.coach_profile), onBack = onBack) },
+        bottomBar = {
+            OutlinedButton(
+                onClick = onLogout,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = AppDimens.screenPadding, vertical = AppDimens.spaceSmall),
+                enabled = !action.busy,
+            ) {
+                Text(stringResource(R.string.switch_user))
+            }
+        },
+    ) { padding ->
         Column(
             Modifier.fillMaxSize()
                 .padding(padding)
@@ -158,9 +172,6 @@ fun CoachProfileScreen(
                 Text(
                     section.name + " · " + names.ifEmpty { stringResource(R.string.no_groups_yet) }
                 )
-            }
-            OutlinedButton(onLogout, Modifier.fillMaxWidth(), enabled = !action.busy) {
-                Text(stringResource(R.string.switch_user))
             }
         }
     }
