@@ -41,6 +41,7 @@ internal fun validatedName(value: String): String =
         if (it.isBlank() || it.length > MAX_NAME_LENGTH) throw RuleViolation(Rule.INVALID_NAME)
     }
 
+const val MAX_ACHIEVEMENTS = 1000
 const val MAX_NAME_LENGTH = 100
 const val MIN_PASSWORD_LENGTH = 3
 const val MAX_PASSWORD_LENGTH = 128

@@ -97,6 +97,22 @@ constructor(
         return user.toDomain()
     }
 
+    private suspend fun coach(actorId: Long): UserEntity =
+        dao.user(actorId)?.takeIf { it.role == UserRole.COACH }
+            ?: throw RuleViolation(Rule.ACCESS_DENIED)
+
+    override suspend fun saveAchievements(actorId: Long, text: String) = database.withTransaction {
+        require(text.length <= com.example.task_3.domain.MAX_ACHIEVEMENTS)
+        dao.updateUser(coach(actorId).copy(achievements = text.trim()))
+    }
+
+    override suspend fun replacePhoto(actorId: Long, photoName: String?): String? =
+        database.withTransaction {
+            val current = coach(actorId)
+            dao.updateUser(current.copy(photoName = photoName))
+            current.photoName
+        }
+
     override suspend fun addSection(actorId: Long, name: String, location: String) =
         database.withTransaction {
             requireAdmin(actorId)

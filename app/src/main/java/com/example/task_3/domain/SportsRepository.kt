@@ -12,6 +12,10 @@ interface SportsRepository {
 
     suspend fun authenticate(login: String, password: String, role: UserRole): SportsUser
 
+    suspend fun saveAchievements(actorId: Long, text: String)
+
+    suspend fun replacePhoto(actorId: Long, photoName: String?): String?
+
     suspend fun addSection(actorId: Long, name: String, location: String)
 
     suspend fun deleteSection(actorId: Long, sectionId: String)

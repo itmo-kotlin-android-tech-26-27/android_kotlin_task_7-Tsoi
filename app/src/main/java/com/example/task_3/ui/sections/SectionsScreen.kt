@@ -41,6 +41,7 @@ fun SectionsScreen(
     onAddSection: (String, String) -> Unit,
     onCoaches: () -> Unit,
     onSwitchUser: () -> Unit,
+    onProfile: () -> Unit,
     onApi: () -> Unit,
 ) {
     val user = state.user ?: return
@@ -55,12 +56,12 @@ fun SectionsScreen(
             Column {
                 AppHeader(stringResource(R.string.sections_title), user.name, showBrand = true)
                 OutlinedButton(
-                    onClick = onSwitchUser,
+                    onClick = if (user.isAdmin) onSwitchUser else onProfile,
                     enabled = !action.busy,
                     modifier =
                         Modifier.fillMaxWidth().padding(horizontal = AppDimens.screenPadding),
                 ) {
-                    Text(stringResource(R.string.switch_user))
+                    Text(stringResource(if (user.isAdmin) R.string.switch_user else R.string.coach_profile))
                 }
             }
         }

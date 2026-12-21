@@ -49,6 +49,7 @@ class SportsViewModel
 constructor(
     private val repository: SportsRepository,
     private val preferences: UserPreferences,
+    private val photos: com.example.task_3.data.CoachPhotos,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val reloadVersion = MutableStateFlow(0)
@@ -112,6 +113,19 @@ constructor(
     fun logout() = perform {
         preferences.selectUser(null)
         savedStateHandle[QUERY_KEY] = ""
+    }
+
+    fun saveAchievements(text: String) = asUser { repository.saveAchievements(it, text) }
+
+    fun changePhoto(uri: android.net.Uri?) = asUser { id ->
+        val name = uri?.let { photos.importPhoto(it) }
+        val old = try {
+            repository.replacePhoto(id, name)
+        } catch (error: Exception) {
+            photos.remove(name)
+            throw error
+        }
+        photos.remove(old)
     }
 
     fun addSection(name: String, location: String) = asUser {

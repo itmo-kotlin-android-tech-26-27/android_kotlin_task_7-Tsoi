@@ -33,6 +33,7 @@ import com.example.task_3.ui.section.SectionScreen
 import com.example.task_3.ui.sections.SectionsScreen
 import com.example.task_3.ui.users.CoachesScreen
 import com.example.task_3.ui.users.LoginScreen
+import com.example.task_3.ui.users.CoachProfileScreen
 
 @Composable
 fun SportsAnalyticsApp(
@@ -76,6 +77,12 @@ fun SportsAnalyticsApp(
                         composable(Routes.API) {
                             if (user.isAdmin) ApiRoute(onBack, apiViewModel)
                         }
+                        composable(Routes.PROFILE) {
+                            if (!user.isAdmin) CoachProfileScreen(
+                                user, state.sections, action, onBack, viewModel::changePhoto,
+                                viewModel::saveAchievements, viewModel::logout,
+                            )
+                        }
                         composable(Routes.SECTIONS) {
                             SectionsScreen(
                                 state,
@@ -89,6 +96,7 @@ fun SportsAnalyticsApp(
                                 viewModel::addSection,
                                 { navController.navigate(Routes.COACHES) },
                                 viewModel::logout,
+                                { navController.navigate(Routes.PROFILE) { launchSingleTop = true } },
                                 { navController.navigate(Routes.API) { launchSingleTop = true } },
                             )
                         }

@@ -18,6 +18,11 @@ internal suspend fun seedDemoData(dao: SportsDao, hasher: PasswordHasher) {
             name = name,
             role = role,
             login = login,
+            achievements = when (login) {
+                "111" -> "Мастер спорта по боксу\nТренер первой категории"
+                "222" -> "Мастер спорта по плаванию\nЧемпионка Санкт-Петербурга"
+                else -> ""
+            },
             passwordHash = digest.hash,
             passwordSalt = digest.salt,
         )
