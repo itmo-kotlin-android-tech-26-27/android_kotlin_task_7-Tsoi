@@ -1,0 +1,771 @@
+openapi: 3.0.3
+info:
+  title: Спортивные секции · Task 7
+  version: 7.0.0
+  description: Учебный API только для чтения. Войдите администратором и выполните adb forward tcp:8080 tcp:8080.
+    Используйте демонстрационные данные.
+servers:
+- url: http://127.0.0.1:8080
+paths:
+  /health:
+    get:
+      summary: Готовность сервера
+      responses:
+        '200':
+          description: Готовность сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/sections:
+    get:
+      summary: Секции и сводная статистика
+      responses:
+        '200':
+          description: Секции и сводная статистика
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sections'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/schedule:
+    get:
+      summary: Планы тренировок по местному времени устройства
+      responses:
+        '200':
+          description: Планы тренировок по местному времени устройства
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/coaches:
+    get:
+      summary: Все тренеры, в том числе без назначений
+      responses:
+        '200':
+          description: Все тренеры, в том числе без назначений
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coaches'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/coaches/{id}:
+    get:
+      summary: Профиль с регалиями и относительным адресом фото
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Профиль с регалиями и относительным адресом фото
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachProfile'
+        '400':
+          description: Неверный идентификатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или фото отсутствует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/coaches/{id}/photo:
+    get:
+      summary: Фотография тренера
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Фотография тренера
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Неверный идентификатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или фото отсутствует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/students:
+    get:
+      summary: Ученики и их группы, включая выбывших
+      responses:
+        '200':
+          description: Ученики и их группы, включая выбывших
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Students'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/students/{id}:
+    get:
+      summary: Карточка ученика
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Карточка ученика
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '400':
+          description: Неверный идентификатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или фото отсутствует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/students/{id}/attendance:
+    get:
+      summary: Все отметки и процент посещаемости ученика
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Все отметки и процент посещаемости ученика
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attendance'
+        '400':
+          description: Неверный идентификатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или фото отсутствует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/students/{id}/feedback:
+    get:
+      summary: Только записи с непустым комментарием
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Только записи с непустым комментарием
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
+        '400':
+          description: Неверный идентификатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или фото отсутствует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/trainings:
+    get:
+      summary: Сохранённые тренировки
+      responses:
+        '200':
+          description: Сохранённые тренировки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trainings'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/trainings/{id}/attendance:
+    get:
+      summary: Журнал конкретной тренировки
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Журнал конкретной тренировки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journal'
+        '400':
+          description: Неверный идентификатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или фото отсутствует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Идёт чтение из Room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/:
+    get:
+      summary: Учебный мок геокодера Яндекса
+      parameters:
+      - in: query
+        required: true
+        name: apikey
+        schema:
+          type: string
+        example: mock
+      - in: query
+        required: true
+        name: geocode
+        schema:
+          type: string
+        example: Санкт-Петербург
+      - in: query
+        required: true
+        name: format
+        schema:
+          type: string
+        example: json
+      - in: query
+        required: true
+        name: lang
+        schema:
+          type: string
+        example: ru_RU
+      responses:
+        '200':
+          description: Учебный мок геокодера Яндекса
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Ошибка параметров
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Неверный ключ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка обработки запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+      - statusCode
+      - error
+      - message
+      properties:
+        statusCode:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+    Health:
+      type: object
+      required:
+      - status
+      - mockGeocoder
+      properties:
+        status:
+          type: string
+        mockGeocoder:
+          type: boolean
+    Coach:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    CoachProfile:
+      type: object
+      required:
+      - id
+      - name
+      - achievements
+      - photoUrl
+      - sectionIds
+      - groupIds
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        achievements:
+          type: array
+          items:
+            type: string
+        photoUrl:
+          type: string
+          nullable: true
+        sectionIds:
+          type: array
+          items:
+            type: string
+        groupIds:
+          type: array
+          items:
+            type: string
+    Statistics:
+      type: object
+      required:
+      - athleteCount
+      - trainingCount
+      - attendedVisits
+      - possibleVisits
+      - attendancePercent
+      properties:
+        athleteCount:
+          type: integer
+        trainingCount:
+          type: integer
+        attendedVisits:
+          type: integer
+        possibleVisits:
+          type: integer
+        attendancePercent:
+          type: number
+          nullable: true
+    Group:
+      type: object
+      required:
+      - id
+      - name
+      - coach
+      - statistics
+      - scheduleCount
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        coach:
+          $ref: '#/components/schemas/Coach'
+        statistics:
+          $ref: '#/components/schemas/Statistics'
+        scheduleCount:
+          type: integer
+    Section:
+      type: object
+      required:
+      - id
+      - name
+      - location
+      - coaches
+      - statistics
+      - groups
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        location:
+          type: string
+        coaches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coach'
+        statistics:
+          $ref: '#/components/schemas/Statistics'
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+    Plan:
+      type: object
+      required:
+      - id
+      - sectionId
+      - sectionName
+      - groupId
+      - groupName
+      - coachId
+      - coachName
+      - date
+      - startTime
+      - endTime
+      properties:
+        id:
+          type: string
+        sectionId:
+          type: string
+        sectionName:
+          type: string
+        groupId:
+          type: string
+        groupName:
+          type: string
+        coachId:
+          type: integer
+          format: int64
+        coachName:
+          type: string
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+        endTime:
+          type: string
+    Schedule:
+      type: object
+      required:
+      - timezone
+      - schedule
+      properties:
+        timezone:
+          type: string
+        schedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/Plan'
+    Student:
+      type: object
+      required:
+      - id
+      - name
+      - groupId
+      - active
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        groupId:
+          type: string
+        active:
+          type: boolean
+    Training:
+      type: object
+      required:
+      - id
+      - date
+      - groupId
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+          format: date
+        groupId:
+          type: string
+    Mark:
+      type: object
+      required:
+      - studentId
+      - studentName
+      - present
+      - feedback
+      properties:
+        studentId:
+          type: string
+        studentName:
+          type: string
+        present:
+          type: boolean
+        feedback:
+          type: string
+    Journal:
+      type: object
+      required:
+      - trainingId
+      - date
+      - groupId
+      - entries
+      properties:
+        trainingId:
+          type: string
+        date:
+          type: string
+          format: date
+        groupId:
+          type: string
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mark'
+    Visit:
+      type: object
+      required:
+      - trainingId
+      - date
+      - present
+      - feedback
+      properties:
+        trainingId:
+          type: string
+        date:
+          type: string
+          format: date
+        present:
+          type: boolean
+        feedback:
+          type: string
+    Attendance:
+      type: object
+      required:
+      - studentId
+      - totalTrainings
+      - attended
+      - missed
+      - attendancePercent
+      - history
+      properties:
+        studentId:
+          type: string
+        totalTrainings:
+          type: integer
+        attended:
+          type: integer
+        missed:
+          type: integer
+        attendancePercent:
+          type: integer
+          nullable: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/Visit'
+    Feedback:
+      type: object
+      required:
+      - studentId
+      - feedback
+      properties:
+        studentId:
+          type: string
+        feedback:
+          type: array
+          items:
+            $ref: '#/components/schemas/Visit'
+    Sections:
+      type: object
+      required:
+      - sections
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+    Coaches:
+      type: object
+      required:
+      - coaches
+      properties:
+        coaches:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoachProfile'
+    Students:
+      type: object
+      required:
+      - students
+      properties:
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/Student'
+    Trainings:
+      type: object
+      required:
+      - trainings
+      properties:
+        trainings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Training'

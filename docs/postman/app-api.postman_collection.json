@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Task 5 — API приложения и контракт Яндекс Геокодера",
-    "description": "Настоящий HTTP-сервер внутри Android. /api/v1/* отдаёт актуальные данные Room; /v1/ — явно помеченный учебный мок части контракта Яндекса. Запустите API от администратора и выполните adb forward tcp:8080 tcp:8080. Коллекция читает данные и проверяет отказ на POST; данные не изменяет.",
+    "name": "Task 7 — секции, тренеры, ученики и журнал",
+    "description": "Войдите администратором 123 / 123 и выполните adb forward tcp:8080 tcp:8080. Выполняйте запросы по порядку, идентификаторы подставляются из ответов.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -17,8 +17,8 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "pm.test(\"JSON response in UTF-8\", () => { const type = pm.response.headers.get(\"Content-Type\") || \"\"; pm.expect(type).to.match(/application\\/json/i); pm.expect(type).to.match(/charset=utf-8/i); pm.response.json(); });",
-          "pm.test(\"Credentials and student names are not exported\", () => { const forbidden = [\"password\", \"passwordHash\", \"passwordSalt\", \"login\", \"students\", \"studentName\"]; const visit = value => { if (!value || typeof value !== \"object\") return; Object.keys(value).forEach(key => { pm.expect(forbidden, \"Exported field: \" + key).not.to.include(key); visit(value[key]); }); }; visit(pm.response.json()); });"
+          "if (!(pm.response.headers.get(\"Content-Type\") || \"\").includes(\"image/jpeg\")) { pm.test(\"JSON response in UTF-8\", () => { const type = pm.response.headers.get(\"Content-Type\") || \"\"; pm.expect(type).to.match(/application\\/json/i); pm.expect(type).to.match(/charset=utf-8/i); pm.response.json(); });",
+          "pm.test(\"Credentials and local paths are not exported\", () => { const forbidden = [\"password\", \"passwordHash\", \"passwordSalt\", \"login\", \"photoName\", \"reminderHours\"]; const visit = value => { if (!value || typeof value !== \"object\") return; Object.keys(value).forEach(key => { pm.expect(forbidden, \"Exported field: \" + key).not.to.include(key); visit(value[key]); }); }; visit(pm.response.json()); }); }"
         ]
       }
     }
@@ -35,7 +35,7 @@
           }
         ],
         "url": "{{apiBaseUrl}}/health",
-        "description": "Запускайте коллекцию после статуса «API работает» в приложении. До первого снимка Room сервер может ответить 503 starting."
+        "description": "Сервер запускается автоматически при входе администратора. До первого снимка Room возможен 503 starting."
       },
       "event": [
         {
@@ -278,6 +278,240 @@
             "exec": [
               "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
               "pm.test(\"Structured error\", () => { const b = pm.response.json(); pm.expect(b.statusCode).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 — Тренеры",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/coaches"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json().coaches;",
+              "pm.test(\"List\", () => pm.expect(rows).to.be.an(\"array\"));",
+              "const first = rows.find(row => !!row.photoUrl) || rows[0];",
+              "pm.collectionVariables.set(\"coachId\", first ? String(first.id) : \"\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 — Профиль тренера",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/coaches/{{coachId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Correct id\", () => pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get(\"coachId\")));",
+              "pm.test(\"Achievements\", () => pm.expect(pm.response.json().achievements).to.be.an(\"array\"));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"coachId\")) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 — Фото тренера",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/coaches/{{coachId}}/photo"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"JPEG or missing photo\", () => {pm.expect(pm.response.code).to.be.oneOf([200,404]); if(pm.response.code === 200) pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/jpeg\");});"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"coachId\")) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 — Ученики",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/students"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json().students;",
+              "pm.test(\"List\", () => pm.expect(rows).to.be.an(\"array\"));",
+              "const first = rows.find(row => !!row.photoUrl) || rows[0];",
+              "pm.collectionVariables.set(\"studentId\", first ? String(first.id) : \"\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 — Карточка ученика",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/students/{{studentId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Correct id\", () => pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get(\"studentId\")));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"studentId\")) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 — Индивидуальная посещаемость",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/students/{{studentId}}/attendance"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Attendance totals\", () => {const a=pm.response.json(); pm.expect(a.attended+a.missed).to.eql(a.totalTrainings); pm.expect(a.history.length).to.eql(a.totalTrainings);});"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"studentId\")) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 — Обратная связь",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/students/{{studentId}}/feedback"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Nonempty notes\", () => pm.response.json().feedback.forEach(v => pm.expect(v.feedback.trim()).not.to.eql(\"\")));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"studentId\")) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 — Тренировки",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/trainings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json().trainings;",
+              "pm.test(\"List\", () => pm.expect(rows).to.be.an(\"array\"));",
+              "const first = rows.find(row => !!row.photoUrl) || rows[0];",
+              "pm.collectionVariables.set(\"trainingId\", first ? String(first.id) : \"\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 — Журнал тренировки",
+      "request": {
+        "method": "GET",
+        "url": "{{apiBaseUrl}}/api/v1/trainings/{{trainingId}}/attendance"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Attendance and feedback\", () => pm.response.json().entries.forEach(v => {pm.expect(v.present).to.be.a(\"boolean\");pm.expect(v.feedback).to.be.a(\"string\");}));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"trainingId\")) pm.execution.skipRequest();"
             ]
           }
         }
