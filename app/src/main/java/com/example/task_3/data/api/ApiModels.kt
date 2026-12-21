@@ -4,12 +4,15 @@ import com.example.task_3.domain.SportsGroup
 import com.example.task_3.domain.SportsSection
 import com.example.task_3.domain.calculateAttendance
 import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.serialization.Serializable
 
 object LocalApiConfig {
     const val HOST = "127.0.0.1"
     const val PORT = 8080
-    const val TIMEZONE = "Europe/Moscow"
+    val timezone: String
+        get() = ZoneId.systemDefault().id
+
     const val BASE_URL = "http://$HOST:$PORT"
 }
 
@@ -65,7 +68,7 @@ data class ApiScheduledTraining(
 
 @Serializable
 data class ApiSchedule(
-    val timezone: String = LocalApiConfig.TIMEZONE,
+    val timezone: String = LocalApiConfig.timezone,
     val schedule: List<ApiScheduledTraining>,
 )
 

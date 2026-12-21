@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.example.task_3.data.local.MIGRATION_1_2
 import com.example.task_3.data.local.MIGRATION_2_3
+import com.example.task_3.data.local.MIGRATION_3_4
 import com.example.task_3.data.local.SportsDao
 import com.example.task_3.data.local.SportsDatabase
 import dagger.Module
@@ -27,7 +28,7 @@ object StorageModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SportsDatabase =
         Room.databaseBuilder(context, SportsDatabase::class.java, "sports.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
 
     @Provides fun provideDao(database: SportsDatabase): SportsDao = database.sportsDao()

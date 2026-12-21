@@ -22,23 +22,28 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.task_3.R
 import com.example.task_3.ui.SportsViewModel
-import com.example.task_3.ui.api.ApiRoute
 import com.example.task_3.ui.api.ApiViewModel
 import com.example.task_3.ui.components.StateContent
 import com.example.task_3.ui.components.StateMessage
 import com.example.task_3.ui.components.actionErrorMessage
 import com.example.task_3.ui.group.GroupScreen
+import com.example.task_3.ui.group.StudentScreen
 import com.example.task_3.ui.location.LocationRoute
 import com.example.task_3.ui.section.SectionScreen
 import com.example.task_3.ui.sections.SectionsScreen
+import com.example.task_3.ui.users.CoachProfileScreen
 import com.example.task_3.ui.users.CoachesScreen
 import com.example.task_3.ui.users.LoginScreen
+import com.example.task_3.ui.users.ReminderScreen
 
 @Composable
 fun SportsAnalyticsApp(
+    requestedSchedule: String?,
+    onConsumed: () -> Unit,
     viewModel: SportsViewModel = hiltViewModel(),
-    apiViewModel: ApiViewModel = hiltViewModel(),
 ) {
+    // Activity-scoped session observer owns the local server. It has no navigation destination.
+    hiltViewModel<ApiViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val action by viewModel.action.collectAsStateWithLifecycle()
     val errorMessage = actionErrorMessage(action.error)
@@ -58,13 +63,33 @@ fun SportsAnalyticsApp(
                     val navController = rememberNavController()
                     val onBack: () -> Unit = { navController.popBackStack() }
                     val onHome: () -> Unit = { navController.popBackStack(Routes.SECTIONS, false) }
+                    LaunchedEffect(requestedSchedule) {
+                        if (requestedSchedule != null) {
+                            val target =
+                                state.sections.firstNotNullOfOrNull { section ->
+                                    section.groups
+                                        .firstOrNull { group ->
+                                            group.coachId == user.id &&
+                                                group.schedule.any { it.id == requestedSchedule }
+                                        }
+                                        ?.let { section.id to it.id }
+                                }
+                            if (target != null) {
+                                navController.navigate(Routes.group(target.first, target.second)) {
+                                    popUpTo(Routes.SECTIONS)
+                                }
+                                navController.currentBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.set("focus", requestedSchedule)
+                            }
+                            onConsumed()
+                        }
+                    }
                     NavHost(navController, startDestination = Routes.SECTIONS) {
                         composable(
                             Routes.LOCATION,
                             arguments =
-                                listOf(
-                                    navArgument(Routes.SECTION_ID) { type = NavType.StringType }
-                                ),
+                                listOf(navArgument(Routes.SECTION_ID) { type = NavType.StringType }),
                         ) { entry ->
                             val section =
                                 state.sections.firstOrNull {
@@ -73,8 +98,28 @@ fun SportsAnalyticsApp(
                             if (section == null) MissingRecord(onHome)
                             else LocationRoute(section.name, section.location, onBack)
                         }
-                        composable(Routes.API) {
-                            if (user.isAdmin) ApiRoute(onBack, apiViewModel)
+                        composable(Routes.REMINDERS) {
+                            if (!user.isAdmin)
+                                ReminderScreen(
+                                    user.reminderHours,
+                                    action,
+                                    onBack,
+                                    viewModel::saveReminderHours,
+                                    viewModel::testReminder,
+                                )
+                        }
+                        composable(Routes.PROFILE) {
+                            if (!user.isAdmin)
+                                CoachProfileScreen(
+                                    user,
+                                    state.sections,
+                                    action,
+                                    onBack,
+                                    viewModel::changePhoto,
+                                    viewModel::saveAchievements,
+                                    { navController.navigate(Routes.REMINDERS) },
+                                    viewModel::logout,
+                                )
                         }
                         composable(Routes.SECTIONS) {
                             SectionsScreen(
@@ -89,8 +134,25 @@ fun SportsAnalyticsApp(
                                 viewModel::addSection,
                                 { navController.navigate(Routes.COACHES) },
                                 viewModel::logout,
-                                { navController.navigate(Routes.API) { launchSingleTop = true } },
+                                {
+                                    navController.navigate(Routes.PROFILE) {
+                                        launchSingleTop = true
+                                    }
+                                },
                             )
+                        }
+                        composable(Routes.STUDENT) { entry ->
+                            val id = entry.arguments?.getString("studentId")
+                            val record =
+                                state.sections.firstNotNullOfOrNull { section ->
+                                    section.groups.firstNotNullOfOrNull { group ->
+                                        group.students
+                                            .firstOrNull { it.id == id }
+                                            ?.let { Triple(it, group, section.name) }
+                                    }
+                                }
+                            if (record == null) MissingRecord(onHome)
+                            else StudentScreen(record.first, record.second, record.third, onBack)
                         }
                         composable(Routes.COACHES) {
                             if (user.isAdmin)
@@ -106,9 +168,7 @@ fun SportsAnalyticsApp(
                         composable(
                             Routes.SECTION,
                             arguments =
-                                listOf(
-                                    navArgument(Routes.SECTION_ID) { type = NavType.StringType }
-                                ),
+                                listOf(navArgument(Routes.SECTION_ID) { type = NavType.StringType }),
                         ) { entry ->
                             val section =
                                 state.sections.firstOrNull {
@@ -167,10 +227,11 @@ fun SportsAnalyticsApp(
                                     onBack,
                                     onHome,
                                     { viewModel.addStudent(group.id, it) },
+                                    { navController.navigate(Routes.student(it)) },
                                     viewModel::removeStudent,
                                     { viewModel.deleteGroup(group.id) },
-                                    { date, present ->
-                                        viewModel.saveAttendance(group.id, date, present)
+                                    { date, present, feedback ->
+                                        viewModel.saveAttendance(group.id, date, present, feedback)
                                     },
                                     viewModel::deleteTraining,
                                     { viewModel.changeGroupCoach(group.id, it) },
@@ -184,6 +245,7 @@ fun SportsAnalyticsApp(
                                             launchSingleTop = true
                                         }
                                     },
+                                    focusSchedule = entry.savedStateHandle.get<String>("focus"),
                                 )
                         }
                     }

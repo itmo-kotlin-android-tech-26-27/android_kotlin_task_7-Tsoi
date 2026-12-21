@@ -15,7 +15,7 @@ import androidx.room.RoomDatabase
             SectionCoachEntity::class,
             ScheduleEntity::class,
         ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class SportsDatabase : RoomDatabase() {

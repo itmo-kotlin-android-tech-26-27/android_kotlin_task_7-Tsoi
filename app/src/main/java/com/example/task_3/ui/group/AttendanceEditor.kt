@@ -10,6 +10,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.example.task_3.R
 import com.example.task_3.domain.AttendanceEntry
+import com.example.task_3.domain.MAX_FEEDBACK_LENGTH
 import com.example.task_3.domain.SportsGroup
 import com.example.task_3.ui.ActionState
 import com.example.task_3.ui.components.ActionError
@@ -42,7 +44,7 @@ fun AttendanceEditor(
     canEdit: Boolean,
     action: ActionState,
     onDateChange: (LocalDate) -> Unit,
-    onSave: (Set<String>) -> Unit,
+    onSave: (Set<String>, Map<String, String>) -> Unit,
     onDelete: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -52,6 +54,9 @@ fun AttendanceEditor(
             ?: group.students
                 .filter { it.enrolledOn(date) }
                 .map { AttendanceEntry(it.id, it.name, false) }
+    val savedNotes = roster.associate { it.studentId to it.feedback }
+    var notes by
+        rememberSaveable(group.id, date.toEpochDay(), roster) { mutableStateOf(savedNotes) }
     val savedPresent = roster.filter { it.present }.map { it.studentId }
     var present by
         rememberSaveable(group.id, date.toEpochDay(), roster) { mutableStateOf(savedPresent) }
@@ -104,13 +109,23 @@ fun AttendanceEditor(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            OutlinedTextField(
+                value = notes[entry.studentId].orEmpty(),
+                onValueChange = {
+                    notes = notes + (entry.studentId to it.take(MAX_FEEDBACK_LENGTH))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = canEdit && !action.busy,
+                label = { Text(stringResource(R.string.feedback)) },
+                maxLines = 4,
+            )
         }
         if (canEdit) {
-            if (present.toSet() != savedPresent.toSet())
+            if (present.toSet() != savedPresent.toSet() || notes != savedNotes)
                 Text(stringResource(R.string.unsaved_changes))
             ActionError(action)
             Button(
-                onClick = { onSave(present.toSet()) },
+                onClick = { onSave(present.toSet(), notes) },
                 enabled = roster.isNotEmpty() && !action.busy,
                 modifier = Modifier.fillMaxWidth(),
             ) {

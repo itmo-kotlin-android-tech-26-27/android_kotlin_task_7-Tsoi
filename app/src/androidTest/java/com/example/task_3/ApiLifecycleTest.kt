@@ -95,7 +95,6 @@ class ApiLifecycleTest {
     fun logoutClosesServerAndNextAdminSessionCanRestartIt() = runBlocking {
         preferences.selectUser(administratorId)
         val model = createViewModel()
-        onMain { model.start() }
         model.awaitStatus(ApiStatus.RUNNING)
         assertEquals(200, healthStatus())
         repository.addSection(administratorId, "Новая секция", "Новый зал")
@@ -106,10 +105,9 @@ class ApiLifecycleTest {
         model.awaitStatus(ApiStatus.STOPPED)
         assertPortClosed()
         preferences.selectUser(administratorId)
-        onMain { model.start() }
         model.awaitStatus(ApiStatus.RUNNING)
         assertEquals(200, healthStatus())
-        onMain { model.stop() }
+        preferences.selectUser(null)
         model.awaitStatus(ApiStatus.STOPPED)
         assertPortClosed()
     }
@@ -119,8 +117,6 @@ class ApiLifecycleTest {
         preferences.selectUser(coachId)
         val model = createViewModel()
 
-        onMain { model.start() }
-
         model.awaitStatus(ApiStatus.ACCESS_DENIED)
         assertPortClosed()
     }
@@ -129,7 +125,6 @@ class ApiLifecycleTest {
     fun clearingViewModelClosesRunningServer() = runBlocking {
         preferences.selectUser(administratorId)
         val model = createViewModel()
-        onMain { model.start() }
         model.awaitStatus(ApiStatus.RUNNING)
         assertEquals(200, healthStatus())
 

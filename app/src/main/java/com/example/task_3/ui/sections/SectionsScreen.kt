@@ -3,6 +3,7 @@ package com.example.task_3.ui.sections
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.example.task_3.R
@@ -41,7 +43,7 @@ fun SectionsScreen(
     onAddSection: (String, String) -> Unit,
     onCoaches: () -> Unit,
     onSwitchUser: () -> Unit,
-    onApi: () -> Unit,
+    onProfile: () -> Unit,
 ) {
     val user = state.user ?: return
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -54,13 +56,27 @@ fun SectionsScreen(
         topBar = {
             Column {
                 AppHeader(stringResource(R.string.sections_title), user.name, showBrand = true)
-                OutlinedButton(
-                    onClick = onSwitchUser,
-                    enabled = !action.busy,
-                    modifier =
-                        Modifier.fillMaxWidth().padding(horizontal = AppDimens.screenPadding),
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = AppDimens.screenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(AppDimens.spaceSmall),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.switch_user))
+                    OutlinedButton(
+                        onClick = if (user.isAdmin) onSwitchUser else onProfile,
+                        enabled = !action.busy,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (user.isAdmin) R.string.switch_user else R.string.coach_profile
+                            )
+                        )
+                    }
+                    if (!user.isAdmin) {
+                        TextButton(onClick = onSwitchUser, enabled = !action.busy) {
+                            Text(stringResource(R.string.log_out))
+                        }
+                    }
                 }
             }
         }
@@ -90,15 +106,6 @@ fun SectionsScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.manage_coaches))
-                    }
-                }
-                item {
-                    OutlinedButton(
-                        onClick = onApi,
-                        enabled = !action.busy,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.api_title))
                     }
                 }
             }

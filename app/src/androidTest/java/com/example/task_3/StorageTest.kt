@@ -10,6 +10,7 @@ import com.example.task_3.data.RoomSportsRepository
 import com.example.task_3.data.UserPreferences
 import com.example.task_3.data.local.MIGRATION_1_2
 import com.example.task_3.data.local.MIGRATION_2_3
+import com.example.task_3.data.local.MIGRATION_3_4
 import com.example.task_3.data.local.SportsDatabase
 import com.example.task_3.domain.Rule
 import com.example.task_3.domain.RuleViolation
@@ -184,24 +185,20 @@ class StorageTest {
 
     @Test
     fun loginChecksPasswordAndRoleAndStoresOnlyHashes() = runBlocking {
-        assertEquals(admin.id, repository.authenticate(" ADMIN ", "Admin123!", UserRole.ADMIN).id)
+        assertEquals(admin.id, repository.authenticate(" 123 ", "123", UserRole.ADMIN).id)
         expectRule(Rule.BAD_CREDENTIALS) {
-            repository.authenticate("admin", "wrong-password", UserRole.ADMIN)
+            repository.authenticate("123", "wrong-password", UserRole.ADMIN)
         }
-        expectRule(Rule.BAD_CREDENTIALS) {
-            repository.authenticate("admin", "Admin123!", UserRole.COACH)
-        }
-        repository.addCoach(admin.id, "Новый тренер", "new.coach", "Sample123!")
-        val created = repository.authenticate("NEW.COACH", "Sample123!", UserRole.COACH)
+        expectRule(Rule.BAD_CREDENTIALS) { repository.authenticate("123", "123", UserRole.COACH) }
+        assertEquals(coach.id, repository.authenticate("111", "111", UserRole.COACH).id)
+        assertEquals("222", repository.authenticate("222", "222", UserRole.COACH).login)
+        repository.addCoach(admin.id, "Новый тренер", "new.coach", "444")
+        val created = repository.authenticate("NEW.COACH", "444", UserRole.COACH)
         val stored = database.sportsDao().user(created.id)
         assertTrue(
-            stored != null &&
-                stored.passwordHash != "Sample123!" &&
-                stored.passwordSalt.isNotEmpty()
+            stored != null && stored.passwordHash != "444" && stored.passwordSalt.isNotEmpty()
         )
-        expectRule(Rule.LOGIN_TAKEN) {
-            repository.addCoach(admin.id, "Повтор", "New.Coach", "Sample123!")
-        }
+        expectRule(Rule.LOGIN_TAKEN) { repository.addCoach(admin.id, "Повтор", "New.Coach", "444") }
     }
 
     @Test
@@ -261,7 +258,7 @@ class StorageTest {
     private fun openDatabase() {
         database =
             Room.databaseBuilder(context, SportsDatabase::class.java, databaseName)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
         repository = RoomSportsRepository(database, database.sportsDao(), PasswordHasher())
     }

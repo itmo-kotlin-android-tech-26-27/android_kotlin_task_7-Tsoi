@@ -8,6 +8,7 @@ import com.example.task_3.data.PasswordHasher
 import com.example.task_3.data.RoomSportsRepository
 import com.example.task_3.data.local.GroupEntity
 import com.example.task_3.data.local.MIGRATION_2_3
+import com.example.task_3.data.local.MIGRATION_3_4
 import com.example.task_3.data.local.SectionCoachEntity
 import com.example.task_3.data.local.SectionEntity
 import com.example.task_3.data.local.SportsDatabase
@@ -68,6 +69,74 @@ class ScheduleStorageTest {
     fun tearDown() {
         database.close()
         context.deleteDatabase(databaseName)
+    }
+
+    @Test
+    fun profileAndFeedbackSurviveReopenAndCannotBeChangedByAnotherCoach() = runBlocking {
+        repository.saveAchievements(coachId, "  Мастер спорта  ")
+        repository.replacePhoto(coachId, "profile.jpg")
+        repository.saveReminderHours(coachId, 3)
+        val day = LocalDate.now()
+        repository.saveAttendance(
+            coachId,
+            GROUP_ID,
+            day,
+            emptySet(),
+            mapOf(STUDENT_ID to " Болел "),
+        )
+        expectRule(Rule.ACCESS_DENIED) {
+            repository.saveAttendance(
+                otherCoachId,
+                GROUP_ID,
+                day,
+                emptySet(),
+                mapOf(STUDENT_ID to "Нет"),
+            )
+        }
+        expectRule(Rule.ACCESS_DENIED) { repository.saveAchievements(adminId, "Нельзя") }
+        expectRule(Rule.STALE_DATA) {
+            repository.saveAttendance(coachId, GROUP_ID, day, emptySet(), mapOf("unknown" to "Нет"))
+        }
+        database.close()
+        openDatabase()
+        val coach = repository.observeUsers().first().first { it.id == coachId }
+        assertEquals("Мастер спорта", coach.achievements)
+        assertEquals("profile.jpg", coach.photoName)
+        assertEquals(3, coach.reminderHours)
+        assertEquals("Болел", group().trainings.single().entries.single().feedback)
+        repository.saveAttendance(coachId, GROUP_ID, day, setOf(STUDENT_ID))
+        assertEquals("Болел", group().trainings.single().entries.single().feedback)
+        repository.saveAttendance(
+            coachId,
+            GROUP_ID,
+            day,
+            setOf(STUDENT_ID),
+            mapOf(STUDENT_ID to ""),
+        )
+        assertEquals("", group().trainings.single().entries.single().feedback)
+        assertEquals("profile.jpg", repository.replacePhoto(coachId, null))
+    }
+
+    @Test
+    fun remindersFollowOwnerEditsDisablingAndCascade() = runBlocking {
+        val dao = database.sportsDao()
+        val day = LocalDate.now().plusDays(1)
+        repository.addSchedule(coachId, GROUP_ID, day, START, END)
+        assertEquals(0, dao.reminders(coachId).first().size)
+        repository.saveReminderHours(coachId, 2)
+        val plan = dao.reminders(coachId).first().single()
+        assertEquals(2, plan.hours)
+        repository.updateSchedule(coachId, plan.scheduleId, day, START + 15, END)
+        assertEquals(START + 15, dao.reminders(coachId).first().single().startMinutes)
+        repository.saveReminderHours(otherCoachId, 5)
+        repository.changeGroupCoach(adminId, GROUP_ID, otherCoachId)
+        assertEquals(0, dao.reminders(coachId).first().size)
+        assertEquals(5, dao.reminders(otherCoachId).first().single().hours)
+        repository.saveReminderHours(otherCoachId, null)
+        assertEquals(0, dao.reminders(otherCoachId).first().size)
+        repository.saveReminderHours(otherCoachId, 1)
+        repository.deleteGroup(adminId, GROUP_ID)
+        assertEquals(0, dao.reminders(otherCoachId).first().size)
     }
 
     @Test
@@ -134,6 +203,7 @@ class ScheduleStorageTest {
         val before = group()
         database.close()
         context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { sqlite ->
+            restoreV3Columns(sqlite)
             sqlite.execSQL("DROP TABLE schedule")
             sqlite.version = 2
         }
@@ -143,10 +213,59 @@ class ScheduleStorageTest {
         assertEquals(1, group().schedule.size)
     }
 
+    @Test
+    fun migrationFromThreeKeepsMarksAndScheduleAndAvoidsLoginCollisions() = runBlocking {
+        repository.saveAttendance(coachId, GROUP_ID, LocalDate.now(), setOf(STUDENT_ID))
+        repository.addSchedule(coachId, GROUP_ID, LocalDate.now(), START, END)
+        val before = group()
+        database.close()
+        context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { sqlite ->
+            restoreV3Columns(sqlite)
+            sqlite.execSQL("UPDATE users SET name = 'Администратор' WHERE id = 1")
+            sqlite.execSQL("UPDATE users SET login = '123' WHERE id = 3")
+            sqlite.execSQL(
+                "UPDATE users SET login = 'coach_2', name = 'Алексей Смирнов' WHERE id = 2"
+            )
+            sqlite.version = 3
+        }
+        openDatabase()
+        assertEquals(before.copy(coachName = "Алексей Смирнов"), group())
+        assertEquals("111", database.sportsDao().user(coachId)?.login)
+        assertEquals("admin", database.sportsDao().user(adminId)?.login)
+        assertEquals("123", database.sportsDao().user(otherCoachId)?.login)
+    }
+
+    private fun restoreV3Columns(sqlite: android.database.sqlite.SQLiteDatabase) {
+        // Recreate the two v3 tables without relying on DROP COLUMN (missing on older Android).
+        sqlite.execSQL(
+            """CREATE TABLE old_users (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            name TEXT NOT NULL, role TEXT NOT NULL, login TEXT NOT NULL DEFAULT '',
+            passwordHash TEXT NOT NULL DEFAULT '', passwordSalt TEXT NOT NULL DEFAULT '')"""
+        )
+        sqlite.execSQL(
+            "INSERT INTO old_users SELECT id,name,role,login,passwordHash,passwordSalt FROM users"
+        )
+        sqlite.execSQL("DROP TABLE users")
+        sqlite.execSQL("ALTER TABLE old_users RENAME TO users")
+        sqlite.execSQL("CREATE UNIQUE INDEX index_users_login ON users(login)")
+        sqlite.execSQL(
+            """CREATE TABLE old_attendance (trainingId TEXT NOT NULL, studentId TEXT NOT NULL,
+            present INTEGER NOT NULL, PRIMARY KEY(trainingId,studentId),
+            FOREIGN KEY(trainingId) REFERENCES trainings(id) ON DELETE CASCADE,
+            FOREIGN KEY(studentId) REFERENCES students(id) ON DELETE CASCADE)"""
+        )
+        sqlite.execSQL(
+            "INSERT INTO old_attendance SELECT trainingId,studentId,present FROM attendance"
+        )
+        sqlite.execSQL("DROP TABLE attendance")
+        sqlite.execSQL("ALTER TABLE old_attendance RENAME TO attendance")
+        sqlite.execSQL("CREATE INDEX index_attendance_studentId ON attendance(studentId)")
+    }
+
     private fun openDatabase() {
         database =
             Room.databaseBuilder(context, SportsDatabase::class.java, databaseName)
-                .addMigrations(MIGRATION_2_3)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                 .build()
         repository = RoomSportsRepository(database, database.sportsDao(), PasswordHasher())
     }

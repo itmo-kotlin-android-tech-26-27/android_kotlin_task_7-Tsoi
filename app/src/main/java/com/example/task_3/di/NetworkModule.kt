@@ -70,10 +70,7 @@ object NetworkModule {
         Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(client)
-            .addConverterFactory(
-                Json { ignoreUnknownKeys = true }
-                    .asConverterFactory("application/json".toMediaType())
-            )
+            .addConverterFactory(locationJson.asConverterFactory("application/json".toMediaType()))
             .build()
 
     @Provides
@@ -106,3 +103,5 @@ object NetworkModule {
             .build()
     }
 }
+
+private val locationJson = Json { ignoreUnknownKeys = true }

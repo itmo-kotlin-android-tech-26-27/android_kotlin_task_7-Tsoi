@@ -17,12 +17,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.example.task_3.R
@@ -39,6 +41,7 @@ import com.example.task_3.ui.components.NameEditor
 import com.example.task_3.ui.theme.AppDimens
 import com.example.task_3.ui.users.CoachSelectionDialog
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -52,15 +55,17 @@ fun GroupScreen(
     onBack: () -> Unit,
     onHome: () -> Unit,
     onAddStudent: (String) -> Unit,
+    onStudent: (String) -> Unit,
     onRemoveStudent: (String) -> Unit,
     onDeleteGroup: () -> Unit,
-    onSaveAttendance: (LocalDate, Set<String>) -> Unit,
+    onSaveAttendance: (LocalDate, Set<String>, Map<String, String>) -> Unit,
     onDeleteTraining: (String) -> Unit,
     onChangeCoach: (Long) -> Unit,
     onAddSchedule: (LocalDate, Int, Int) -> Unit,
     onUpdateSchedule: (String, LocalDate, Int, Int) -> Unit,
     onDeleteSchedule: (String) -> Unit,
     onLocation: (() -> Unit)? = null,
+    focusSchedule: String? = null,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -75,6 +80,14 @@ fun GroupScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var journalItemIndex = 0
+    var firstPlanIndex = 0
+    LaunchedEffect(focusSchedule) {
+        val index = group.schedule.indexOfFirst { it.id == focusSchedule }
+        if (index >= 0) {
+            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+            listState.scrollToItem(firstPlanIndex + index)
+        }
+    }
     Scaffold(topBar = { AppHeader(group.name, sectionName, onBack = onBack) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -147,6 +160,7 @@ fun GroupScreen(
                         }
                     }
                 }
+                firstPlanIndex = itemCount
                 items(group.schedule, key = { "schedule:${it.id}" }) { schedule ->
                     ScheduleCard(
                         schedule,
@@ -171,10 +185,9 @@ fun GroupScreen(
                     item { AppButton(stringResource(R.string.add_student), { adding = true }) }
                 items(group.activeStudents, key = { it.id }) { student ->
                     Row {
-                        Text(
-                            student.name,
-                            Modifier.weight(1f).padding(vertical = AppDimens.spaceSmall),
-                        )
+                        TextButton({ onStudent(student.id) }, Modifier.weight(1f)) {
+                            Text(student.name, Modifier.fillMaxWidth())
+                        }
                         if (canEdit)
                             TextButton(
                                 onClick = { removingStudent = student.id },
@@ -194,7 +207,7 @@ fun GroupScreen(
                         canEdit,
                         action,
                         { selectedDay = it.toEpochDay() },
-                        { onSaveAttendance(selectedDate, it) },
+                        { present, feedback -> onSaveAttendance(selectedDate, present, feedback) },
                         { removingTraining = it },
                     )
                 }
@@ -206,7 +219,10 @@ fun GroupScreen(
                 }
                 items(group.trainings, key = { it.id }) { training ->
                     OutlinedButton(
-                        onClick = { selectedDay = training.date.toEpochDay() },
+                        onClick = {
+                            selectedDay = training.date.toEpochDay()
+                            scope.launch { listState.animateScrollToItem(journalItemIndex) }
+                        },
                         enabled = !action.busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -273,12 +289,7 @@ fun GroupScreen(
         )
     }
     if (addingSchedule) {
-        ScheduleEditor(
-            null,
-            action,
-            { addingSchedule = false },
-            onAddSchedule,
-        )
+        ScheduleEditor(null, action, { addingSchedule = false }, onAddSchedule)
     }
     editingSchedule?.let { id ->
         group.schedule

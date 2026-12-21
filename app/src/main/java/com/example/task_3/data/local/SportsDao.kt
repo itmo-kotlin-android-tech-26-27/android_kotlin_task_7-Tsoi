@@ -6,10 +6,21 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import com.example.task_3.domain.TrainingReminder
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SportsDao {
+    @Query(
+        """SELECT p.id AS scheduleId, g.coachId, s.id AS sectionId, s.name AS sectionName,
+                  g.id AS groupId, g.name AS groupName, p.date AS day, p.startMinutes,
+                  u.reminderHours AS hours
+           FROM schedule p JOIN sports_groups g ON g.id = p.groupId
+           JOIN sections s ON s.id = g.sectionId JOIN users u ON u.id = g.coachId
+           WHERE u.id = :userId AND u.role = 'COACH' AND u.reminderHours IS NOT NULL"""
+    )
+    fun reminders(userId: Long): Flow<List<TrainingReminder>>
+
     @Query("SELECT * FROM users ORDER BY role, name COLLATE NOCASE, id")
     fun observeUsers(): Flow<List<UserEntity>>
 

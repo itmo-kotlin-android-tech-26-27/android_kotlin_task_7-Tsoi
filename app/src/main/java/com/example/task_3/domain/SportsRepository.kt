@@ -12,6 +12,12 @@ interface SportsRepository {
 
     suspend fun authenticate(login: String, password: String, role: UserRole): SportsUser
 
+    suspend fun saveReminderHours(actorId: Long, hours: Int?)
+
+    suspend fun saveAchievements(actorId: Long, text: String)
+
+    suspend fun replacePhoto(actorId: Long, photoName: String?): String?
+
     suspend fun addSection(actorId: Long, name: String, location: String)
 
     suspend fun deleteSection(actorId: Long, sectionId: String)
@@ -35,6 +41,7 @@ interface SportsRepository {
         groupId: String,
         date: LocalDate,
         presentIds: Set<String>,
+        feedback: Map<String, String> = emptyMap(),
     )
 
     suspend fun deleteTraining(actorId: Long, trainingId: String)

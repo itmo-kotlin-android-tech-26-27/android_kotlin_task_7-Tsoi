@@ -13,6 +13,10 @@ import com.example.task_3.data.local.StudentEntity
 import com.example.task_3.data.local.TrainingEntity
 import com.example.task_3.data.local.UserEntity
 import com.example.task_3.domain.AttendanceEntry
+import com.example.task_3.domain.MAX_ACHIEVEMENTS
+import com.example.task_3.domain.MAX_FEEDBACK_LENGTH
+import com.example.task_3.domain.MAX_PASSWORD_LENGTH
+import com.example.task_3.domain.MAX_REMINDER_HOURS
 import com.example.task_3.domain.Rule
 import com.example.task_3.domain.RuleViolation
 import com.example.task_3.domain.ScheduledTraining
@@ -43,21 +47,30 @@ constructor(
     private val dao: SportsDao,
     private val hasher: PasswordHasher,
 ) : SportsRepository {
-    override suspend fun initialize() = database.withTransaction {
-        if (dao.userCount() == 0) seedDemoData(dao, hasher)
-        dao.usersWithoutPassword().forEach { user ->
-            val digest =
-                hasher.create(
-                    if (user.role == UserRole.ADMIN) DEMO_ADMIN_PASSWORD else DEMO_COACH_PASSWORD
+    override suspend fun initialize() =
+        database.withTransaction {
+            if (dao.userCount() == 0) seedDemoData(dao, hasher)
+            dao.usersWithoutPassword().forEach { user ->
+                val digest =
+                    hasher.create(
+                        when {
+                            user.login == "222" -> "222"
+                            user.role == UserRole.ADMIN -> DEMO_ADMIN_PASSWORD
+                            else -> DEMO_COACH_PASSWORD
+                        }
+                    )
+                dao.updateUser(
+                    user.copy(
+                        passwordHash = digest.hash,
+                        passwordSalt = digest.salt,
+                        achievements = demoAchievements(user.login),
+                    )
                 )
-            dao.updateUser(user.copy(passwordHash = digest.hash, passwordSalt = digest.salt))
+            }
         }
-    }
 
     override fun observeUsers(): Flow<List<SportsUser>> =
-        dao.observeUsers().map { users ->
-            users.map { it.toDomain() }
-        }
+        dao.observeUsers().map { users -> users.map { it.toDomain() } }
 
     override fun observeSections(userId: Long): Flow<List<SportsSection>> =
         dao.observeSections().map { sections ->
@@ -82,8 +95,7 @@ constructor(
 
     override suspend fun authenticate(login: String, password: String, role: UserRole): SportsUser {
         val normalized = login.trim().lowercase(java.util.Locale.ROOT)
-        if (password.length > com.example.task_3.domain.MAX_PASSWORD_LENGTH)
-            throw RuleViolation(Rule.BAD_CREDENTIALS)
+        if (password.length > MAX_PASSWORD_LENGTH) throw RuleViolation(Rule.BAD_CREDENTIALS)
         val user = dao.userByLogin(normalized) ?: throw RuleViolation(Rule.BAD_CREDENTIALS)
         val valid =
             withContext(Dispatchers.Default) {
@@ -92,6 +104,29 @@ constructor(
         if (!valid || user.role != role) throw RuleViolation(Rule.BAD_CREDENTIALS)
         return user.toDomain()
     }
+
+    private suspend fun coach(actorId: Long): UserEntity =
+        dao.user(actorId)?.takeIf { it.role == UserRole.COACH }
+            ?: throw RuleViolation(Rule.ACCESS_DENIED)
+
+    override suspend fun saveReminderHours(actorId: Long, hours: Int?) =
+        database.withTransaction {
+            require(hours == null || hours in 1..MAX_REMINDER_HOURS)
+            dao.updateUser(coach(actorId).copy(reminderHours = hours))
+        }
+
+    override suspend fun saveAchievements(actorId: Long, text: String) =
+        database.withTransaction {
+            require(text.length <= MAX_ACHIEVEMENTS)
+            dao.updateUser(coach(actorId).copy(achievements = text.trim()))
+        }
+
+    override suspend fun replacePhoto(actorId: Long, photoName: String?): String? =
+        database.withTransaction {
+            val current = coach(actorId)
+            dao.updateUser(current.copy(photoName = photoName))
+            current.photoName
+        }
 
     override suspend fun addSection(actorId: Long, name: String, location: String) =
         database.withTransaction {
@@ -137,19 +172,20 @@ constructor(
         sectionId: String,
         coachId: Long,
         assigned: Boolean,
-    ) = database.withTransaction {
-        requireAdmin(actorId)
-        if (dao.section(sectionId) == null) throw RuleViolation(Rule.STALE_DATA)
-        if (dao.user(coachId)?.role != UserRole.COACH) throw RuleViolation(Rule.ACCESS_DENIED)
-        if (assigned) {
-            if (dao.assignmentCount(sectionId, coachId) == 0)
-                dao.insertSectionCoach(SectionCoachEntity(sectionId, coachId))
-        } else {
-            if (dao.coachGroupCount(sectionId, coachId) > 0)
-                throw RuleViolation(Rule.ASSIGNMENT_IN_USE)
-            dao.deleteSectionCoach(sectionId, coachId)
+    ) =
+        database.withTransaction {
+            requireAdmin(actorId)
+            if (dao.section(sectionId) == null) throw RuleViolation(Rule.STALE_DATA)
+            if (dao.user(coachId)?.role != UserRole.COACH) throw RuleViolation(Rule.ACCESS_DENIED)
+            if (assigned) {
+                if (dao.assignmentCount(sectionId, coachId) == 0)
+                    dao.insertSectionCoach(SectionCoachEntity(sectionId, coachId))
+            } else {
+                if (dao.coachGroupCount(sectionId, coachId) > 0)
+                    throw RuleViolation(Rule.ASSIGNMENT_IN_USE)
+                dao.deleteSectionCoach(sectionId, coachId)
+            }
         }
-    }
 
     override suspend fun changeGroupCoach(actorId: Long, groupId: String, coachId: Long) =
         database.withTransaction {
@@ -175,10 +211,11 @@ constructor(
             dao.insertGroup(GroupEntity(newId(), sectionId, responsibleId, validatedName(name)))
         }
 
-    override suspend fun deleteGroup(actorId: Long, groupId: String) = database.withTransaction {
-        requireGroupManager(actorId, groupId)
-        dao.deleteGroup(groupId)
-    }
+    override suspend fun deleteGroup(actorId: Long, groupId: String) =
+        database.withTransaction {
+            requireGroupManager(actorId, groupId)
+            dao.deleteGroup(groupId)
+        }
 
     override suspend fun addStudent(actorId: Long, groupId: String, name: String) =
         database.withTransaction {
@@ -207,31 +244,42 @@ constructor(
         groupId: String,
         date: LocalDate,
         presentIds: Set<String>,
-    ) = database.withTransaction {
-        requireGroupManager(actorId, groupId)
-        if (date.isAfter(LocalDate.now())) throw RuleViolation(Rule.INVALID_DATE)
-        val existing = dao.training(groupId, date.toEpochDay())
-        val roster =
-            if (existing != null) {
-                dao.attendance(existing.id).map { it.studentId }.toSet()
-            } else {
-                dao.students(groupId)
-                    .filter {
-                        it.joinedOn <= date.toEpochDay() &&
-                            (it.leftOn?.let { end -> date.toEpochDay() < end } ?: true)
-                    }
-                    .map { it.id }
-                    .toSet()
-            }
-        if (roster.isEmpty()) throw RuleViolation(Rule.EMPTY_ROSTER)
-        if (!roster.containsAll(presentIds)) throw RuleViolation(Rule.STALE_DATA)
-        val training =
-            existing
-                ?: TrainingEntity(newId(), groupId, date.toEpochDay()).also {
-                    dao.insertTraining(it)
+        feedback: Map<String, String>,
+    ) =
+        database.withTransaction {
+            requireGroupManager(actorId, groupId)
+            if (date.isAfter(LocalDate.now())) throw RuleViolation(Rule.INVALID_DATE)
+            val existing = dao.training(groupId, date.toEpochDay())
+            val previous =
+                existing?.let { dao.attendance(it.id).associateBy { row -> row.studentId } }
+            val roster =
+                if (previous != null) {
+                    previous.keys
+                } else {
+                    dao.students(groupId)
+                        .filter {
+                            it.joinedOn <= date.toEpochDay() &&
+                                (it.leftOn?.let { end -> date.toEpochDay() < end } ?: true)
+                        }
+                        .map { it.id }
+                        .toSet()
                 }
-        dao.upsertAttendance(roster.map { AttendanceEntity(training.id, it, it in presentIds) })
-    }
+            if (roster.isEmpty()) throw RuleViolation(Rule.EMPTY_ROSTER)
+            if (!roster.containsAll(presentIds) || !roster.containsAll(feedback.keys))
+                throw RuleViolation(Rule.STALE_DATA)
+            require(feedback.values.all { it.length <= MAX_FEEDBACK_LENGTH })
+            val training =
+                existing
+                    ?: TrainingEntity(newId(), groupId, date.toEpochDay()).also {
+                        dao.insertTraining(it)
+                    }
+            dao.upsertAttendance(
+                roster.map { id ->
+                    val note = feedback[id]?.trim() ?: previous?.get(id)?.feedback.orEmpty()
+                    AttendanceEntity(training.id, id, id in presentIds, note)
+                }
+            )
+        }
 
     override suspend fun deleteTraining(actorId: Long, trainingId: String) =
         database.withTransaction {
@@ -246,13 +294,14 @@ constructor(
         date: LocalDate,
         startMinutes: Int,
         endMinutes: Int,
-    ) = database.withTransaction {
-        requireGroupManager(actorId, groupId)
-        validateSchedule(groupId, date, startMinutes, endMinutes)
-        dao.insertSchedule(
-            ScheduleEntity(newId(), groupId, date.toEpochDay(), startMinutes, endMinutes)
-        )
-    }
+    ) =
+        database.withTransaction {
+            requireGroupManager(actorId, groupId)
+            validateSchedule(groupId, date, startMinutes, endMinutes)
+            dao.insertSchedule(
+                ScheduleEntity(newId(), groupId, date.toEpochDay(), startMinutes, endMinutes)
+            )
+        }
 
     override suspend fun updateSchedule(
         actorId: Long,
@@ -260,18 +309,19 @@ constructor(
         date: LocalDate,
         startMinutes: Int,
         endMinutes: Int,
-    ) = database.withTransaction {
-        val schedule = dao.scheduleById(scheduleId) ?: throw RuleViolation(Rule.STALE_DATA)
-        requireGroupManager(actorId, schedule.groupId)
-        validateSchedule(schedule.groupId, date, startMinutes, endMinutes, scheduleId)
-        dao.updateSchedule(
-            schedule.copy(
-                date = date.toEpochDay(),
-                startMinutes = startMinutes,
-                endMinutes = endMinutes,
+    ) =
+        database.withTransaction {
+            val schedule = dao.scheduleById(scheduleId) ?: throw RuleViolation(Rule.STALE_DATA)
+            requireGroupManager(actorId, schedule.groupId)
+            validateSchedule(schedule.groupId, date, startMinutes, endMinutes, scheduleId)
+            dao.updateSchedule(
+                schedule.copy(
+                    date = date.toEpochDay(),
+                    startMinutes = startMinutes,
+                    endMinutes = endMinutes,
+                )
             )
-        )
-    }
+        }
 
     override suspend fun deleteSchedule(actorId: Long, scheduleId: String) =
         database.withTransaction {
@@ -321,7 +371,8 @@ constructor(
     }
 }
 
-private fun UserEntity.toDomain() = SportsUser(id, name, role, login)
+private fun UserEntity.toDomain() =
+    SportsUser(id, name, role, login, achievements, photoName, reminderHours)
 
 private fun GroupWithDetails.toDomain(): SportsGroup {
     val studentNames = students.associate { it.id to it.name }
@@ -351,6 +402,7 @@ private fun GroupWithDetails.toDomain(): SportsGroup {
                                 it.studentId,
                                 studentNames.getValue(it.studentId),
                                 it.present,
+                                it.feedback,
                             )
                         }
                         .sortedBy { it.studentName.lowercase() },
