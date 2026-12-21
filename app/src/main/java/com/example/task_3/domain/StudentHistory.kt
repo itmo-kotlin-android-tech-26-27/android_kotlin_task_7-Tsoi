@@ -19,10 +19,13 @@ data class StudentHistory(val visits: List<StudentVisit>) {
 }
 
 // Only count actual entries. A student who joined later did not miss earlier sessions.
-fun SportsGroup.historyFor(studentId: String) = StudentHistory(
-    trainings.mapNotNull { session ->
-        session.entries.firstOrNull { it.studentId == studentId }?.let {
-            StudentVisit(session.id, session.date, it.present, it.feedback)
-        }
-    }.sortedByDescending { it.date }
-)
+fun SportsGroup.historyFor(studentId: String) =
+    StudentHistory(
+        trainings
+            .mapNotNull { session ->
+                session.entries
+                    .firstOrNull { it.studentId == studentId }
+                    ?.let { StudentVisit(session.id, session.date, it.present, it.feedback) }
+            }
+            .sortedByDescending { it.date }
+    )

@@ -1,5 +1,6 @@
 package com.example.task_3.di
 
+import com.example.task_3.data.CoachPhotos
 import com.example.task_3.data.api.LocalApiServerFactory
 import dagger.Module
 import dagger.Provides
@@ -12,6 +13,6 @@ import javax.inject.Singleton
 object ApiModule {
     @Provides
     @Singleton
-    fun provideLocalApiServerFactory(photos: com.example.task_3.data.CoachPhotos): LocalApiServerFactory =
+    fun provideLocalApiServerFactory(photos: CoachPhotos): LocalApiServerFactory =
         LocalApiServerFactory(photos = photos)
 }

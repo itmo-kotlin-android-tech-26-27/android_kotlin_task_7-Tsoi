@@ -17,12 +17,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.example.task_3.R
@@ -39,8 +41,8 @@ import com.example.task_3.ui.components.NameEditor
 import com.example.task_3.ui.theme.AppDimens
 import com.example.task_3.ui.users.CoachSelectionDialog
 import java.time.LocalDate
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Composable
 fun GroupScreen(
@@ -53,6 +55,7 @@ fun GroupScreen(
     onBack: () -> Unit,
     onHome: () -> Unit,
     onAddStudent: (String) -> Unit,
+    onStudent: (String) -> Unit,
     onRemoveStudent: (String) -> Unit,
     onDeleteGroup: () -> Unit,
     onSaveAttendance: (LocalDate, Set<String>, Map<String, String>) -> Unit,
@@ -64,12 +67,6 @@ fun GroupScreen(
     onLocation: (() -> Unit)? = null,
     focusSchedule: String? = null,
 ) {
-    var studentId by rememberSaveable(group.id) { mutableStateOf<String?>(null) }
-    group.students.firstOrNull { it.id == studentId }?.let { student ->
-        androidx.activity.compose.BackHandler { studentId = null }
-        StudentScreen(student, group, sectionName) { studentId = null }
-        return
-    }
     var adding by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var assigning by rememberSaveable { mutableStateOf(false) }
@@ -84,11 +81,10 @@ fun GroupScreen(
     val scope = rememberCoroutineScope()
     var journalItemIndex = 0
     var firstPlanIndex = 0
-    androidx.compose.runtime.LaunchedEffect(focusSchedule) {
+    LaunchedEffect(focusSchedule) {
         val index = group.schedule.indexOfFirst { it.id == focusSchedule }
         if (index >= 0) {
-            androidx.compose.runtime.snapshotFlow { listState.layoutInfo.totalItemsCount }
-                .first { it > 0 }
+            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
             listState.scrollToItem(firstPlanIndex + index)
         }
     }
@@ -189,7 +185,7 @@ fun GroupScreen(
                     item { AppButton(stringResource(R.string.add_student), { adding = true }) }
                 items(group.activeStudents, key = { it.id }) { student ->
                     Row {
-                        TextButton({ studentId = student.id }, Modifier.weight(1f)) {
+                        TextButton({ onStudent(student.id) }, Modifier.weight(1f)) {
                             Text(student.name, Modifier.fillMaxWidth())
                         }
                         if (canEdit)
@@ -293,12 +289,7 @@ fun GroupScreen(
         )
     }
     if (addingSchedule) {
-        ScheduleEditor(
-            null,
-            action,
-            { addingSchedule = false },
-            onAddSchedule,
-        )
+        ScheduleEditor(null, action, { addingSchedule = false }, onAddSchedule)
     }
     editingSchedule?.let { id ->
         group.schedule

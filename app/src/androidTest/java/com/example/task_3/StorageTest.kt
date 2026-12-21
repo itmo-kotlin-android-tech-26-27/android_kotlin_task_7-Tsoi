@@ -189,22 +189,16 @@ class StorageTest {
         expectRule(Rule.BAD_CREDENTIALS) {
             repository.authenticate("123", "wrong-password", UserRole.ADMIN)
         }
-        expectRule(Rule.BAD_CREDENTIALS) {
-            repository.authenticate("123", "123", UserRole.COACH)
-        }
+        expectRule(Rule.BAD_CREDENTIALS) { repository.authenticate("123", "123", UserRole.COACH) }
         assertEquals(coach.id, repository.authenticate("111", "111", UserRole.COACH).id)
         assertEquals("222", repository.authenticate("222", "222", UserRole.COACH).login)
         repository.addCoach(admin.id, "Новый тренер", "new.coach", "444")
         val created = repository.authenticate("NEW.COACH", "444", UserRole.COACH)
         val stored = database.sportsDao().user(created.id)
         assertTrue(
-            stored != null &&
-                stored.passwordHash != "444" &&
-                stored.passwordSalt.isNotEmpty()
+            stored != null && stored.passwordHash != "444" && stored.passwordSalt.isNotEmpty()
         )
-        expectRule(Rule.LOGIN_TAKEN) {
-            repository.addCoach(admin.id, "Повтор", "New.Coach", "444")
-        }
+        expectRule(Rule.LOGIN_TAKEN) { repository.addCoach(admin.id, "Повтор", "New.Coach", "444") }
     }
 
     @Test

@@ -117,7 +117,6 @@ class ApiLifecycleTest {
         preferences.selectUser(coachId)
         val model = createViewModel()
 
-
         model.awaitStatus(ApiStatus.ACCESS_DENIED)
         assertPortClosed()
     }

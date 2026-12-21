@@ -2,8 +2,8 @@ package com.example.task_3.data.api
 
 import android.util.Log
 import com.example.task_3.data.CoachPhotos
-import com.example.task_3.domain.SportsUser
 import com.example.task_3.domain.SportsSection
+import com.example.task_3.domain.SportsUser
 import fi.iki.elonen.NanoHTTPD
 import java.io.ByteArrayInputStream
 import java.util.concurrent.atomic.AtomicReference
@@ -72,10 +72,10 @@ class LocalSportsApiServer(
                         )
                     }
                 }
-                "/v1", "/v1/" ->
-                    geocode(session.parameters.mapValues { it.value.firstOrNull().orEmpty() }).apply {
-                        addHeader("X-Mock-Service", MockYandexGeocoder.SERVICE_HEADER)
-                    }
+                "/v1",
+                "/v1/" ->
+                    geocode(session.parameters.mapValues { it.value.firstOrNull().orEmpty() })
+                        .apply { addHeader("X-Mock-Service", MockYandexGeocoder.SERVICE_HEADER) }
                 else -> directoryResponse(path)
             }
         } catch (failure: Exception) {
@@ -85,11 +85,19 @@ class LocalSportsApiServer(
     }
 
     private fun directoryResponse(path: String): Response {
-        val data = snapshot.get()?.directory
-            ?: return error(Response.Status.SERVICE_UNAVAILABLE, "Service Unavailable", "Room snapshot is not ready")
+        val data =
+            snapshot.get()?.directory
+                ?: return error(
+                    Response.Status.SERVICE_UNAVAILABLE,
+                    "Service Unavailable",
+                    "Room snapshot is not ready",
+                )
         val id = path.removePrefix("/api/v1/").split('/').getOrNull(1)
-        if (id != null && (id.isBlank() || (path.startsWith("/api/v1/coaches/") &&
-                (id.toLongOrNull() ?: 0) <= 0))) {
+        if (
+            id != null &&
+                (id.isBlank() ||
+                    (path.startsWith("/api/v1/coaches/") && (id.toLongOrNull() ?: 0) <= 0))
+        ) {
             return error(Response.Status.BAD_REQUEST, "Bad Request", "Invalid identifier")
         }
         if (path.endsWith("/photo") && id != null) {
@@ -97,11 +105,18 @@ class LocalSportsApiServer(
             val file = name?.let { photos?.file(it) }
             if (file != null && file.isFile) {
                 val bytes = file.readBytes()
-                return newFixedLengthResponse(Response.Status.OK, "image/jpeg",
-                    ByteArrayInputStream(bytes), bytes.size.toLong()).apply { addHeader("Cache-Control", "no-store") }
+                return newFixedLengthResponse(
+                        Response.Status.OK,
+                        "image/jpeg",
+                        ByteArrayInputStream(bytes),
+                        bytes.size.toLong(),
+                    )
+                    .apply { addHeader("Cache-Control", "no-store") }
             }
         } else {
-            data.json(path)?.let { return jsonResponse(Response.Status.OK, it) }
+            data.json(path)?.let {
+                return jsonResponse(Response.Status.OK, it)
+            }
         }
         return error(Response.Status.NOT_FOUND, "Not Found", "Resource not found")
     }
@@ -151,12 +166,19 @@ class LocalSportsApiServer(
             .apply { addHeader("Cache-Control", "no-store") }
     }
 
-    private data class EncodedSnapshot(val sections: String, val schedule: String, val directory: ApiDirectory)
+    private data class EncodedSnapshot(
+        val sections: String,
+        val schedule: String,
+        val directory: ApiDirectory,
+    )
 
     private companion object {
         const val LOG_TAG = "LocalSportsApiServer"
         const val JSON_MIME = "application/json; charset=utf-8"
-        val DIRECTORY = Regex("/api/v1/(coaches(/[^/]*(/photo)?)?|students(/[^/]*(/(attendance|feedback))?)?|trainings(/[^/]*/attendance)?)")
+        val DIRECTORY =
+            Regex(
+                "/api/v1/(coaches(/[^/]*(/photo)?)?|students(/[^/]*(/(attendance|feedback))?)?|trainings(/[^/]*/attendance)?)"
+            )
         val ROUTES = setOf("/health", "/api/v1/sections", "/api/v1/schedule", "/v1", "/v1/")
         val API_JSON = Json {
             encodeDefaults = true

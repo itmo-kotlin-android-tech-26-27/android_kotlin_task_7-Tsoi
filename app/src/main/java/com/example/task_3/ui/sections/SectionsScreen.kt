@@ -57,10 +57,13 @@ fun SectionsScreen(
                 OutlinedButton(
                     onClick = if (user.isAdmin) onSwitchUser else onProfile,
                     enabled = !action.busy,
-                    modifier =
-                        Modifier.fillMaxWidth().padding(horizontal = AppDimens.screenPadding),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AppDimens.screenPadding),
                 ) {
-                    Text(stringResource(if (user.isAdmin) R.string.switch_user else R.string.coach_profile))
+                    Text(
+                        stringResource(
+                            if (user.isAdmin) R.string.switch_user else R.string.coach_profile
+                        )
+                    )
                 }
             }
         }

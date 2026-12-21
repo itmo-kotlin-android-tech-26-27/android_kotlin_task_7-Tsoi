@@ -156,7 +156,6 @@
     <string name="student_visits">Посещено %1$d из %2$d · Пропущено %3$d</string>
     <string name="student_history">История и обратная связь</string>
     <string name="reminders_title">Напоминания о тренировках</string>
-    <string name="reminders_off">Уведомления выключены</string>
     <string name="reminders_before">За %1$d ч до начала</string>
     <string name="reminders_enabled">Напоминать о занятиях</string>
     <string name="reminders_hours">За сколько часов (1–168)</string>

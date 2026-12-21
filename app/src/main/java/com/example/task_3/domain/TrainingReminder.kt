@@ -18,8 +18,11 @@ data class TrainingReminder(
     val startMinutes: Int,
     val hours: Int,
 ) {
-    fun start(zone: ZoneId): Instant = LocalDate.ofEpochDay(day)
-        .atTime(startMinutes / 60, startMinutes % 60).atZone(zone).toInstant()
+    fun start(zone: ZoneId): Instant =
+        LocalDate.ofEpochDay(day)
+            .atTime(startMinutes / 60, startMinutes % 60)
+            .atZone(zone)
+            .toInstant()
 
     fun trigger(zone: ZoneId): Instant = start(zone).minus(hours.toLong(), ChronoUnit.HOURS)
 }
@@ -28,5 +31,6 @@ data class TrainingReminder(
 fun List<TrainingReminder>.nextTrigger(now: Instant, zone: ZoneId): Instant? =
     map { it.trigger(zone) }.filter { it > now }.minOrNull()
 
-fun List<TrainingReminder>.dueSince(expected: Instant, now: Instant, zone: ZoneId) =
-    filter { it.trigger(zone) in expected..now && it.start(zone) > now }
+fun List<TrainingReminder>.dueSince(expected: Instant, now: Instant, zone: ZoneId) = filter {
+    it.trigger(zone) in expected..now && it.start(zone) > now
+}

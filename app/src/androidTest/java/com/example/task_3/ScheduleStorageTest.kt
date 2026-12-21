@@ -77,9 +77,21 @@ class ScheduleStorageTest {
         repository.replacePhoto(coachId, "profile.jpg")
         repository.saveReminderHours(coachId, 3)
         val day = LocalDate.now()
-        repository.saveAttendance(coachId, GROUP_ID, day, emptySet(), mapOf(STUDENT_ID to " Болел "))
+        repository.saveAttendance(
+            coachId,
+            GROUP_ID,
+            day,
+            emptySet(),
+            mapOf(STUDENT_ID to " Болел "),
+        )
         expectRule(Rule.ACCESS_DENIED) {
-            repository.saveAttendance(otherCoachId, GROUP_ID, day, emptySet(), mapOf(STUDENT_ID to "Нет"))
+            repository.saveAttendance(
+                otherCoachId,
+                GROUP_ID,
+                day,
+                emptySet(),
+                mapOf(STUDENT_ID to "Нет"),
+            )
         }
         expectRule(Rule.ACCESS_DENIED) { repository.saveAchievements(adminId, "Нельзя") }
         expectRule(Rule.STALE_DATA) {
@@ -94,7 +106,13 @@ class ScheduleStorageTest {
         assertEquals("Болел", group().trainings.single().entries.single().feedback)
         repository.saveAttendance(coachId, GROUP_ID, day, setOf(STUDENT_ID))
         assertEquals("Болел", group().trainings.single().entries.single().feedback)
-        repository.saveAttendance(coachId, GROUP_ID, day, setOf(STUDENT_ID), mapOf(STUDENT_ID to ""))
+        repository.saveAttendance(
+            coachId,
+            GROUP_ID,
+            day,
+            setOf(STUDENT_ID),
+            mapOf(STUDENT_ID to ""),
+        )
         assertEquals("", group().trainings.single().entries.single().feedback)
         assertEquals("profile.jpg", repository.replacePhoto(coachId, null))
     }
@@ -205,7 +223,9 @@ class ScheduleStorageTest {
             restoreV3Columns(sqlite)
             sqlite.execSQL("UPDATE users SET name = 'Администратор' WHERE id = 1")
             sqlite.execSQL("UPDATE users SET login = '123' WHERE id = 3")
-            sqlite.execSQL("UPDATE users SET login = 'coach_2', name = 'Алексей Смирнов' WHERE id = 2")
+            sqlite.execSQL(
+                "UPDATE users SET login = 'coach_2', name = 'Алексей Смирнов' WHERE id = 2"
+            )
             sqlite.version = 3
         }
         openDatabase()
@@ -217,18 +237,26 @@ class ScheduleStorageTest {
 
     private fun restoreV3Columns(sqlite: android.database.sqlite.SQLiteDatabase) {
         // Recreate the two v3 tables without relying on DROP COLUMN (missing on older Android).
-        sqlite.execSQL("""CREATE TABLE old_users (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        sqlite.execSQL(
+            """CREATE TABLE old_users (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
             name TEXT NOT NULL, role TEXT NOT NULL, login TEXT NOT NULL DEFAULT '',
-            passwordHash TEXT NOT NULL DEFAULT '', passwordSalt TEXT NOT NULL DEFAULT '')""")
-        sqlite.execSQL("INSERT INTO old_users SELECT id,name,role,login,passwordHash,passwordSalt FROM users")
+            passwordHash TEXT NOT NULL DEFAULT '', passwordSalt TEXT NOT NULL DEFAULT '')"""
+        )
+        sqlite.execSQL(
+            "INSERT INTO old_users SELECT id,name,role,login,passwordHash,passwordSalt FROM users"
+        )
         sqlite.execSQL("DROP TABLE users")
         sqlite.execSQL("ALTER TABLE old_users RENAME TO users")
         sqlite.execSQL("CREATE UNIQUE INDEX index_users_login ON users(login)")
-        sqlite.execSQL("""CREATE TABLE old_attendance (trainingId TEXT NOT NULL, studentId TEXT NOT NULL,
+        sqlite.execSQL(
+            """CREATE TABLE old_attendance (trainingId TEXT NOT NULL, studentId TEXT NOT NULL,
             present INTEGER NOT NULL, PRIMARY KEY(trainingId,studentId),
             FOREIGN KEY(trainingId) REFERENCES trainings(id) ON DELETE CASCADE,
-            FOREIGN KEY(studentId) REFERENCES students(id) ON DELETE CASCADE)""")
-        sqlite.execSQL("INSERT INTO old_attendance SELECT trainingId,studentId,present FROM attendance")
+            FOREIGN KEY(studentId) REFERENCES students(id) ON DELETE CASCADE)"""
+        )
+        sqlite.execSQL(
+            "INSERT INTO old_attendance SELECT trainingId,studentId,present FROM attendance"
+        )
         sqlite.execSQL("DROP TABLE attendance")
         sqlite.execSQL("ALTER TABLE old_attendance RENAME TO attendance")
         sqlite.execSQL("CREATE INDEX index_attendance_studentId ON attendance(studentId)")

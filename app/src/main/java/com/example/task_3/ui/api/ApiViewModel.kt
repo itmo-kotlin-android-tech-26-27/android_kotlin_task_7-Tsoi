@@ -48,14 +48,16 @@ constructor(
     init {
         viewModelScope.launch(Dispatchers.IO) {
             combine(preferences.selectedUserId, repository.observeUsers()) { id, users ->
-                users.firstOrNull { it.id == id }
-            }.distinctUntilChanged().collectLatest { actor ->
-                when {
-                    actor == null -> mutableUiState.value = ApiUiState()
-                    !actor.isAdmin -> mutableUiState.value = ApiUiState(ApiStatus.ACCESS_DENIED)
-                    else -> runServer(actor.id)
+                    users.firstOrNull { it.id == id }
                 }
-            }
+                .distinctUntilChanged()
+                .collectLatest { actor ->
+                    when {
+                        actor == null -> mutableUiState.value = ApiUiState()
+                        !actor.isAdmin -> mutableUiState.value = ApiUiState(ApiStatus.ACCESS_DENIED)
+                        else -> runServer(actor.id)
+                    }
+                }
         }
     }
 
@@ -64,11 +66,15 @@ constructor(
         mutableUiState.value = ApiUiState(ApiStatus.STARTING)
         try {
             server.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
-            combine(repository.observeSections(adminId), repository.observeUsers()) { sections, users ->
-                server.updateSnapshot(sections, users)
-            }.collect { summary ->
-                mutableUiState.value = ApiUiState(ApiStatus.RUNNING, summary.sectionCount, summary.scheduleCount)
-            }
+            combine(repository.observeSections(adminId), repository.observeUsers()) {
+                    sections,
+                    users ->
+                    server.updateSnapshot(sections, users)
+                }
+                .collect { summary ->
+                    mutableUiState.value =
+                        ApiUiState(ApiStatus.RUNNING, summary.sectionCount, summary.scheduleCount)
+                }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -77,7 +83,8 @@ constructor(
         } finally {
             withContext(NonCancellable) {
                 server.stop()
-                if (mutableUiState.value.status != ApiStatus.ERROR) mutableUiState.value = ApiUiState()
+                if (mutableUiState.value.status != ApiStatus.ERROR)
+                    mutableUiState.value = ApiUiState()
             }
         }
     }
