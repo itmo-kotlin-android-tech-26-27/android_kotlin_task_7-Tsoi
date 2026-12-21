@@ -49,6 +49,7 @@ class SportsViewModel
 constructor(
     private val repository: SportsRepository,
     private val preferences: UserPreferences,
+    private val reminders: com.example.task_3.reminders.ReminderScheduler,
     private val photos: com.example.task_3.data.CoachPhotos,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -91,6 +92,16 @@ constructor(
                 SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
                 SportsUiState(),
             )
+
+    init {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            reminders.observe()
+        }
+    }
+
+    fun saveReminderHours(hours: Int?) = asUser { repository.saveReminderHours(it, hours) }
+
+    fun testReminder() = asUser { reminders.preview(it) }
 
     fun reload() {
         reloadVersion.update { it + 1 }

@@ -37,6 +37,8 @@ import com.example.task_3.ui.users.CoachProfileScreen
 
 @Composable
 fun SportsAnalyticsApp(
+    requestedSchedule: String?,
+    onConsumed: () -> Unit,
     viewModel: SportsViewModel = hiltViewModel(),
     apiViewModel: ApiViewModel = hiltViewModel(),
 ) {
@@ -59,6 +61,22 @@ fun SportsAnalyticsApp(
                     val navController = rememberNavController()
                     val onBack: () -> Unit = { navController.popBackStack() }
                     val onHome: () -> Unit = { navController.popBackStack(Routes.SECTIONS, false) }
+                    LaunchedEffect(requestedSchedule) {
+                        if (requestedSchedule != null) {
+                            val target = state.sections.firstNotNullOfOrNull { section ->
+                                section.groups.firstOrNull { group ->
+                                    group.coachId == user.id && group.schedule.any { it.id == requestedSchedule }
+                                }?.let { section.id to it.id }
+                            }
+                            if (target != null) {
+                                navController.navigate(Routes.group(target.first, target.second)) {
+                                    popUpTo(Routes.SECTIONS)
+                                }
+                                navController.currentBackStackEntry?.savedStateHandle?.set("focus", requestedSchedule)
+                            }
+                            onConsumed()
+                        }
+                    }
                     NavHost(navController, startDestination = Routes.SECTIONS) {
                         composable(
                             Routes.LOCATION,
@@ -77,10 +95,17 @@ fun SportsAnalyticsApp(
                         composable(Routes.API) {
                             if (user.isAdmin) ApiRoute(onBack, apiViewModel)
                         }
+                        composable(Routes.REMINDERS) {
+                            if (!user.isAdmin) com.example.task_3.ui.users.ReminderScreen(
+                                user.reminderHours, action, onBack, viewModel::saveReminderHours,
+                                viewModel::testReminder,
+                            )
+                        }
                         composable(Routes.PROFILE) {
                             if (!user.isAdmin) CoachProfileScreen(
                                 user, state.sections, action, onBack, viewModel::changePhoto,
-                                viewModel::saveAchievements, viewModel::logout,
+                                viewModel::saveAchievements, { navController.navigate(Routes.REMINDERS) },
+                                viewModel::logout,
                             )
                         }
                         composable(Routes.SECTIONS) {
@@ -192,6 +217,7 @@ fun SportsAnalyticsApp(
                                             launchSingleTop = true
                                         }
                                     },
+                                    focusSchedule = entry.savedStateHandle.get<String>("focus"),
                                 )
                         }
                     }

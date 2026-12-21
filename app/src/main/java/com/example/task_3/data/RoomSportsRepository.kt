@@ -101,6 +101,11 @@ constructor(
         dao.user(actorId)?.takeIf { it.role == UserRole.COACH }
             ?: throw RuleViolation(Rule.ACCESS_DENIED)
 
+    override suspend fun saveReminderHours(actorId: Long, hours: Int?) = database.withTransaction {
+        require(hours == null || hours in 1..com.example.task_3.domain.MAX_REMINDER_HOURS)
+        dao.updateUser(coach(actorId).copy(reminderHours = hours))
+    }
+
     override suspend fun saveAchievements(actorId: Long, text: String) = database.withTransaction {
         require(text.length <= com.example.task_3.domain.MAX_ACHIEVEMENTS)
         dao.updateUser(coach(actorId).copy(achievements = text.trim()))

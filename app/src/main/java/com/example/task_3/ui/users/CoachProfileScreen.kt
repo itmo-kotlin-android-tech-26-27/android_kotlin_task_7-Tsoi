@@ -37,6 +37,7 @@ fun CoachProfileScreen(
     onBack: () -> Unit,
     onPhoto: (Uri?) -> Unit,
     onSave: (String) -> Unit,
+    onReminders: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
@@ -90,7 +91,10 @@ fun CoachProfileScreen(
                     }
                 }
             }
-            Text(stringResource(R.string.my_groups), style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(onReminders, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.reminders_title))
+            }
+            Text(stringResource(R.string.coach_sections), style = MaterialTheme.typography.titleMedium)
             if (sections.isEmpty()) Text(stringResource(R.string.ask_admin_section))
             sections.forEach { section ->
                 val names = section.groups.joinToString { it.name }

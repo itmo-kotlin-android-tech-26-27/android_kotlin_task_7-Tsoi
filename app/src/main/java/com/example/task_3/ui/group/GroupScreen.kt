@@ -40,6 +40,7 @@ import com.example.task_3.ui.theme.AppDimens
 import com.example.task_3.ui.users.CoachSelectionDialog
 import java.time.LocalDate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun GroupScreen(
@@ -61,6 +62,7 @@ fun GroupScreen(
     onUpdateSchedule: (String, LocalDate, Int, Int) -> Unit,
     onDeleteSchedule: (String) -> Unit,
     onLocation: (() -> Unit)? = null,
+    focusSchedule: String? = null,
 ) {
     var studentId by rememberSaveable(group.id) { mutableStateOf<String?>(null) }
     group.students.firstOrNull { it.id == studentId }?.let { student ->
@@ -81,6 +83,15 @@ fun GroupScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var journalItemIndex = 0
+    var firstPlanIndex = 0
+    androidx.compose.runtime.LaunchedEffect(focusSchedule) {
+        val index = group.schedule.indexOfFirst { it.id == focusSchedule }
+        if (index >= 0) {
+            androidx.compose.runtime.snapshotFlow { listState.layoutInfo.totalItemsCount }
+                .first { it > 0 }
+            listState.scrollToItem(firstPlanIndex + index)
+        }
+    }
     Scaffold(topBar = { AppHeader(group.name, sectionName, onBack = onBack) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -153,6 +164,7 @@ fun GroupScreen(
                         }
                     }
                 }
+                firstPlanIndex = itemCount
                 items(group.schedule, key = { "schedule:${it.id}" }) { schedule ->
                     ScheduleCard(
                         schedule,
