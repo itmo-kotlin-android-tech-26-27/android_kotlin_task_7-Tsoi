@@ -5,7 +5,15 @@ enum class UserRole {
     COACH,
 }
 
-data class SportsUser(val id: Long, val name: String, val role: UserRole, val login: String = "") {
+data class SportsUser(
+    val id: Long,
+    val name: String,
+    val role: UserRole,
+    val login: String = "",
+    val achievements: String = "",
+    val photoName: String? = null,
+    val reminderHours: Int? = null,
+) {
     val isAdmin: Boolean
         get() = role == UserRole.ADMIN
 }

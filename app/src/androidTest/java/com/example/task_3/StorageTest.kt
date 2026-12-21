@@ -10,6 +10,7 @@ import com.example.task_3.data.RoomSportsRepository
 import com.example.task_3.data.UserPreferences
 import com.example.task_3.data.local.MIGRATION_1_2
 import com.example.task_3.data.local.MIGRATION_2_3
+import com.example.task_3.data.local.MIGRATION_3_4
 import com.example.task_3.data.local.SportsDatabase
 import com.example.task_3.domain.Rule
 import com.example.task_3.domain.RuleViolation
@@ -263,7 +264,7 @@ class StorageTest {
     private fun openDatabase() {
         database =
             Room.databaseBuilder(context, SportsDatabase::class.java, databaseName)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
         repository = RoomSportsRepository(database, database.sportsDao(), PasswordHasher())
     }

@@ -8,6 +8,7 @@ import com.example.task_3.data.PasswordHasher
 import com.example.task_3.data.RoomSportsRepository
 import com.example.task_3.data.local.GroupEntity
 import com.example.task_3.data.local.MIGRATION_2_3
+import com.example.task_3.data.local.MIGRATION_3_4
 import com.example.task_3.data.local.SectionCoachEntity
 import com.example.task_3.data.local.SectionEntity
 import com.example.task_3.data.local.SportsDatabase
@@ -134,6 +135,7 @@ class ScheduleStorageTest {
         val before = group()
         database.close()
         context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { sqlite ->
+            restoreV3Columns(sqlite)
             sqlite.execSQL("DROP TABLE schedule")
             sqlite.version = 2
         }
@@ -143,10 +145,47 @@ class ScheduleStorageTest {
         assertEquals(1, group().schedule.size)
     }
 
+    @Test
+    fun migrationFromThreeKeepsMarksAndScheduleAndAvoidsLoginCollisions() = runBlocking {
+        repository.saveAttendance(coachId, GROUP_ID, LocalDate.now(), setOf(STUDENT_ID))
+        repository.addSchedule(coachId, GROUP_ID, LocalDate.now(), START, END)
+        val before = group()
+        database.close()
+        context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { sqlite ->
+            restoreV3Columns(sqlite)
+            sqlite.execSQL("UPDATE users SET name = 'Администратор' WHERE id = 1")
+            sqlite.execSQL("UPDATE users SET login = '123' WHERE id = 3")
+            sqlite.version = 3
+        }
+        openDatabase()
+        assertEquals(before, group())
+        assertEquals("admin", database.sportsDao().user(adminId)?.login)
+        assertEquals("123", database.sportsDao().user(otherCoachId)?.login)
+    }
+
+    private fun restoreV3Columns(sqlite: android.database.sqlite.SQLiteDatabase) {
+        // Recreate the two v3 tables without relying on DROP COLUMN (missing on older Android).
+        sqlite.execSQL("""CREATE TABLE old_users (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            name TEXT NOT NULL, role TEXT NOT NULL, login TEXT NOT NULL DEFAULT '',
+            passwordHash TEXT NOT NULL DEFAULT '', passwordSalt TEXT NOT NULL DEFAULT '')""")
+        sqlite.execSQL("INSERT INTO old_users SELECT id,name,role,login,passwordHash,passwordSalt FROM users")
+        sqlite.execSQL("DROP TABLE users")
+        sqlite.execSQL("ALTER TABLE old_users RENAME TO users")
+        sqlite.execSQL("CREATE UNIQUE INDEX index_users_login ON users(login)")
+        sqlite.execSQL("""CREATE TABLE old_attendance (trainingId TEXT NOT NULL, studentId TEXT NOT NULL,
+            present INTEGER NOT NULL, PRIMARY KEY(trainingId,studentId),
+            FOREIGN KEY(trainingId) REFERENCES trainings(id) ON DELETE CASCADE,
+            FOREIGN KEY(studentId) REFERENCES students(id) ON DELETE CASCADE)""")
+        sqlite.execSQL("INSERT INTO old_attendance SELECT trainingId,studentId,present FROM attendance")
+        sqlite.execSQL("DROP TABLE attendance")
+        sqlite.execSQL("ALTER TABLE old_attendance RENAME TO attendance")
+        sqlite.execSQL("CREATE INDEX index_attendance_studentId ON attendance(studentId)")
+    }
+
     private fun openDatabase() {
         database =
             Room.databaseBuilder(context, SportsDatabase::class.java, databaseName)
-                .addMigrations(MIGRATION_2_3)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                 .build()
         repository = RoomSportsRepository(database, database.sportsDao(), PasswordHasher())
     }

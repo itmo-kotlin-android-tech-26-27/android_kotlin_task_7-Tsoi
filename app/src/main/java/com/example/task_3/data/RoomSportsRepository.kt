@@ -48,7 +48,11 @@ constructor(
         dao.usersWithoutPassword().forEach { user ->
             val digest =
                 hasher.create(
-                    if (user.role == UserRole.ADMIN) DEMO_ADMIN_PASSWORD else DEMO_COACH_PASSWORD
+                    when {
+                        user.login == "222" -> "222"
+                        user.role == UserRole.ADMIN -> DEMO_ADMIN_PASSWORD
+                        else -> DEMO_COACH_PASSWORD
+                    }
                 )
             dao.updateUser(user.copy(passwordHash = digest.hash, passwordSalt = digest.salt))
         }
@@ -321,7 +325,9 @@ constructor(
     }
 }
 
-private fun UserEntity.toDomain() = SportsUser(id, name, role, login)
+private fun UserEntity.toDomain() = SportsUser(
+    id, name, role, login, achievements, photoName, reminderHours,
+)
 
 private fun GroupWithDetails.toDomain(): SportsGroup {
     val studentNames = students.associate { it.id to it.name }
@@ -351,6 +357,7 @@ private fun GroupWithDetails.toDomain(): SportsGroup {
                                 it.studentId,
                                 studentNames.getValue(it.studentId),
                                 it.present,
+                                it.feedback,
                             )
                         }
                         .sortedBy { it.studentName.lowercase() },

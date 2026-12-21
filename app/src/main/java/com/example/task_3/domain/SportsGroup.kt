@@ -15,7 +15,12 @@ data class SportsStudent(
         !date.isBefore(joinedOn) && (leftOn?.let { date.isBefore(it) } ?: true)
 }
 
-data class AttendanceEntry(val studentId: String, val studentName: String, val present: Boolean)
+data class AttendanceEntry(
+    val studentId: String,
+    val studentName: String,
+    val present: Boolean,
+    val feedback: String = "",
+)
 
 data class TrainingSession(val id: String, val date: LocalDate, val entries: List<AttendanceEntry>)
 

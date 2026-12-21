@@ -15,6 +15,9 @@ data class UserEntity(
     @ColumnInfo(defaultValue = "''") val login: String,
     @ColumnInfo(defaultValue = "''") val passwordHash: String,
     @ColumnInfo(defaultValue = "''") val passwordSalt: String,
+    @ColumnInfo(defaultValue = "''") val achievements: String = "",
+    val photoName: String? = null,
+    val reminderHours: Int? = null,
 )
 
 @Entity(
@@ -150,4 +153,9 @@ data class ScheduleEntity(
         ],
     indices = [Index("studentId")],
 )
-data class AttendanceEntity(val trainingId: String, val studentId: String, val present: Boolean)
+data class AttendanceEntity(
+    val trainingId: String,
+    val studentId: String,
+    val present: Boolean,
+    @ColumnInfo(defaultValue = "''") val feedback: String = "",
+)
