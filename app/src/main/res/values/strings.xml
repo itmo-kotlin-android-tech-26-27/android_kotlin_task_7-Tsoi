@@ -145,10 +145,10 @@
     <string name="choose_photo">Выбрать фото</string>
     <string name="change_photo">Заменить фото</string>
     <string name="remove_photo">Удалить фото</string>
-    <string name="achievements">Регалии</string>
-    <string name="add_achievements">Указать регалии</string>
-    <string name="edit_achievements">Изменить регалии</string>
-    <string name="achievements_hint">Каждое достижение с новой строки</string>
+    <string name="achievements">Опыт и достижения</string>
+    <string name="add_achievements">Добавить описание</string>
+    <string name="edit_achievements">Изменить описание</string>
+    <string name="achievements_hint">Укажите стаж, квалификацию и спортивные результаты. Каждый пункт пишите с новой строки.</string>
     <string name="coach_sections">Мои секции и группы</string>
     <string name="no_groups_yet">Пока нет групп</string>
     <string name="feedback">Комментарий тренера</string>
