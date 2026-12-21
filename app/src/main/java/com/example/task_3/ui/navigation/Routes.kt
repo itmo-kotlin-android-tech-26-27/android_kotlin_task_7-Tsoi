@@ -7,7 +7,6 @@ object Routes {
     const val COACHES = "coaches"
     const val REMINDERS = "reminders"
     const val PROFILE = "profile"
-    const val API = "api"
     const val SECTION_ID = "sectionId"
     const val GROUP_ID = "groupId"
     const val SECTION = "section/{sectionId}"

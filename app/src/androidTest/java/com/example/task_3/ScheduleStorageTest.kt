@@ -72,6 +72,56 @@ class ScheduleStorageTest {
     }
 
     @Test
+    fun profileAndFeedbackSurviveReopenAndCannotBeChangedByAnotherCoach() = runBlocking {
+        repository.saveAchievements(coachId, "  Мастер спорта  ")
+        repository.replacePhoto(coachId, "profile.jpg")
+        repository.saveReminderHours(coachId, 3)
+        val day = LocalDate.now()
+        repository.saveAttendance(coachId, GROUP_ID, day, emptySet(), mapOf(STUDENT_ID to " Болел "))
+        expectRule(Rule.ACCESS_DENIED) {
+            repository.saveAttendance(otherCoachId, GROUP_ID, day, emptySet(), mapOf(STUDENT_ID to "Нет"))
+        }
+        expectRule(Rule.ACCESS_DENIED) { repository.saveAchievements(adminId, "Нельзя") }
+        expectRule(Rule.STALE_DATA) {
+            repository.saveAttendance(coachId, GROUP_ID, day, emptySet(), mapOf("unknown" to "Нет"))
+        }
+        database.close()
+        openDatabase()
+        val coach = repository.observeUsers().first().first { it.id == coachId }
+        assertEquals("Мастер спорта", coach.achievements)
+        assertEquals("profile.jpg", coach.photoName)
+        assertEquals(3, coach.reminderHours)
+        assertEquals("Болел", group().trainings.single().entries.single().feedback)
+        repository.saveAttendance(coachId, GROUP_ID, day, setOf(STUDENT_ID))
+        assertEquals("Болел", group().trainings.single().entries.single().feedback)
+        repository.saveAttendance(coachId, GROUP_ID, day, setOf(STUDENT_ID), mapOf(STUDENT_ID to ""))
+        assertEquals("", group().trainings.single().entries.single().feedback)
+        assertEquals("profile.jpg", repository.replacePhoto(coachId, null))
+    }
+
+    @Test
+    fun remindersFollowOwnerEditsDisablingAndCascade() = runBlocking {
+        val dao = database.sportsDao()
+        val day = LocalDate.now().plusDays(1)
+        repository.addSchedule(coachId, GROUP_ID, day, START, END)
+        assertEquals(0, dao.reminders(coachId).first().size)
+        repository.saveReminderHours(coachId, 2)
+        val plan = dao.reminders(coachId).first().single()
+        assertEquals(2, plan.hours)
+        repository.updateSchedule(coachId, plan.scheduleId, day, START + 15, END)
+        assertEquals(START + 15, dao.reminders(coachId).first().single().startMinutes)
+        repository.saveReminderHours(otherCoachId, 5)
+        repository.changeGroupCoach(adminId, GROUP_ID, otherCoachId)
+        assertEquals(0, dao.reminders(coachId).first().size)
+        assertEquals(5, dao.reminders(otherCoachId).first().single().hours)
+        repository.saveReminderHours(otherCoachId, null)
+        assertEquals(0, dao.reminders(otherCoachId).first().size)
+        repository.saveReminderHours(otherCoachId, 1)
+        repository.deleteGroup(adminId, GROUP_ID)
+        assertEquals(0, dao.reminders(otherCoachId).first().size)
+    }
+
+    @Test
     fun schedulingUsesCurrentGroupOwnerAndAdminPermissions() = runBlocking {
         val date = LocalDate.now().plusDays(1)
         expectRule(Rule.ACCESS_DENIED) {
@@ -155,10 +205,12 @@ class ScheduleStorageTest {
             restoreV3Columns(sqlite)
             sqlite.execSQL("UPDATE users SET name = 'Администратор' WHERE id = 1")
             sqlite.execSQL("UPDATE users SET login = '123' WHERE id = 3")
+            sqlite.execSQL("UPDATE users SET login = 'coach_2', name = 'Алексей Смирнов' WHERE id = 2")
             sqlite.version = 3
         }
         openDatabase()
-        assertEquals(before, group())
+        assertEquals(before.copy(coachName = "Алексей Смирнов"), group())
+        assertEquals("111", database.sportsDao().user(coachId)?.login)
         assertEquals("admin", database.sportsDao().user(adminId)?.login)
         assertEquals("123", database.sportsDao().user(otherCoachId)?.login)
     }

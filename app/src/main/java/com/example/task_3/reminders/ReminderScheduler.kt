@@ -37,7 +37,7 @@ fun Context.canSchedulePrecisely(): Boolean =
 
 @Singleton
 class ReminderScheduler @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val dao: SportsDao,
     private val preferences: UserPreferences,
 ) {

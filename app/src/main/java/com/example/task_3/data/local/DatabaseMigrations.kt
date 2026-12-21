@@ -60,11 +60,14 @@ val MIGRATION_3_4: Migration =
                     """UPDATE users SET login = ?, passwordHash = '', passwordSalt = ''
                        WHERE id = ? AND role = ? AND name = ? AND login = ?
                        AND NOT EXISTS (SELECT 1 FROM users WHERE login = ?)""",
-                    arrayOf(login, id, role, name, old, login),
+                    arrayOf<Any>(login, id, role, name, old, login),
                 )
             }
             renameDemo(1, "ADMIN", "Администратор", "admin", "123")
             renameDemo(2, "COACH", "Алексей Смирнов", "coach1", "111")
             renameDemo(3, "COACH", "Мария Петрова", "coach2", "222")
+            // Databases first created with v1 used coach_<id> after the v1 → v2 migration.
+            renameDemo(2, "COACH", "Алексей Смирнов", "coach_2", "111")
+            renameDemo(3, "COACH", "Мария Петрова", "coach_3", "222")
         }
     }

@@ -88,6 +88,30 @@ class LocalApiTest {
     }
 
     @Test
+    fun coachAndStudentRoutesProvideProfilesAndPerSessionFeedback() {
+        val section = section()
+        val coach = section.coaches.single().copy(achievements = "Мастер спорта\nЧемпион")
+        server.updateSnapshot(listOf(section), listOf(coach, SportsUser(1, "Admin", UserRole.ADMIN)))
+        val coaches = request("/api/v1/coaches")
+        assertFalse(coaches.body.contains("private-login"))
+        assertFalse(coaches.body.contains("Admin"))
+        assertEquals(2, request("/api/v1/coaches/2").json().getValue("achievements").jsonArray.size)
+        assertEquals(400, request("/api/v1/coaches/abc").status)
+        assertEquals(404, request("/api/v1/coaches/2/photo").status)
+        assertEquals(404, request("/api/v1/students/missing").status)
+        assertEquals(405, request("/api/v1/students/student/attendance", "POST").status)
+        assertEquals("student", request("/api/v1/students/student").json().getValue("id").jsonPrimitive.content)
+        assertTrue(request("/api/v1/students").body.contains("Private student"))
+        val attendance = request("/api/v1/students/student/attendance").json()
+        assertEquals("100", attendance.getValue("attendancePercent").jsonPrimitive.content)
+        assertTrue(request("/api/v1/trainings").body.contains("training"))
+        assertTrue(request("/api/v1/trainings/training/attendance").body.contains("Хороший темп"))
+        assertTrue(request("/api/v1/students/student/feedback").body.contains("Хороший темп"))
+        server.updateSnapshot(emptyList())
+        assertEquals(404, request("/api/v1/students/student/attendance").status)
+    }
+
+    @Test
     fun mockUsesYandexContractAndDistinguishesEmptyAndErrors() {
         val city = URLEncoder.encode("Санкт-Петербург", "UTF-8")
         val response = request("/v1/?apikey=mock&geocode=$city&lang=ru_RU&format=json")
@@ -190,7 +214,7 @@ class LocalApiTest {
                     TrainingSession(
                         "training",
                         date,
-                        listOf(AttendanceEntry("student", "Private student", true)),
+                        listOf(AttendanceEntry("student", "Private student", true, "Хороший темп")),
                     )
                 ),
                 if (planned) listOf(ScheduledTraining("plan", date, 18 * 60, 19 * 60))

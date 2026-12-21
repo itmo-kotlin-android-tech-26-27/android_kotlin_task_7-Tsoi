@@ -120,24 +120,6 @@
     <string name="schedule_end_format">Окончание: %1$s</string>
     <string name="schedule_time_range_format">%1$s — %2$s</string>
     <string name="schedule_open_journal">Открыть журнал за этот день</string>
-    <string name="api_title">API для Postman</string>
-    <string name="api_description">Отдаёт секции, группы, статистику и расписание из Room. Доступен только на этом устройстве; для компьютера используйте ADB.</string>
-    <string name="api_start">Запустить API</string>
-    <string name="api_stop">Остановить API</string>
-    <string name="api_status_stopped">API остановлен</string>
-    <string name="api_status_starting">Запускаем API…</string>
-    <string name="api_status_running">API работает</string>
-    <string name="api_status_error">Не удалось запустить API. Порт может быть занят. Остановите другой сервис и повторите.</string>
-    <string name="api_forward_hint">Для Postman на компьютере выполните:</string>
-    <string name="api_forward_command">adb forward tcp:8080 tcp:8080</string>
-    <string name="api_base_url">http://127.0.0.1:8080</string>
-    <string name="api_endpoints">GET /health\nGET /api/v1/sections\nGET /api/v1/schedule</string>
-    <string name="api_mock_description">Мок геокодера Яндекса: демонстрация контракта, без обращения к Яндексу.</string>
-    <string name="api_mock_endpoint">GET /v1/?apikey=mock&amp;geocode=Санкт-Петербург&amp;lang=ru_RU&amp;format=json</string>
-    <string name="api_lifetime_hint">API работает, пока открыт процесс приложения и выполнен вход администратором. При выходе из аккаунта сервер остановится.</string>
-    <string name="api_access_denied">Запуск API доступен только администратору.</string>
-    <string name="api_snapshot_count">Секций: %1$d · Запланировано занятий: %2$d</string>
-    <string name="api_status_stopping">Останавливаем API…</string>
     <string name="location_button">Место занятий</string>
     <string name="location_title">Место занятий</string>
     <string name="location_query_label">Адрес для поиска, укажите город</string>

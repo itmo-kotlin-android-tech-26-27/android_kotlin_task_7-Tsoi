@@ -10,7 +10,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class CoachPhotos @Inject constructor(@ApplicationContext private val context: Context) {
+class CoachPhotos @Inject constructor(@param:ApplicationContext private val context: Context) {
     // Re-encode only pixels. Do not retain picker permissions, original EXIF or full-size photos.
     suspend fun importPhoto(uri: Uri): String = withContext(Dispatchers.IO) {
         require(uri.scheme == "content")

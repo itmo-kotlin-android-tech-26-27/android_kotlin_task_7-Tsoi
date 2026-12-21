@@ -22,7 +22,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.task_3.R
 import com.example.task_3.ui.SportsViewModel
-import com.example.task_3.ui.api.ApiRoute
 import com.example.task_3.ui.api.ApiViewModel
 import com.example.task_3.ui.components.StateContent
 import com.example.task_3.ui.components.StateMessage
@@ -40,8 +39,9 @@ fun SportsAnalyticsApp(
     requestedSchedule: String?,
     onConsumed: () -> Unit,
     viewModel: SportsViewModel = hiltViewModel(),
-    apiViewModel: ApiViewModel = hiltViewModel(),
 ) {
+    // Activity-scoped session observer owns the local server. It has no navigation destination.
+    hiltViewModel<ApiViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val action by viewModel.action.collectAsStateWithLifecycle()
     val errorMessage = actionErrorMessage(action.error)
@@ -92,9 +92,6 @@ fun SportsAnalyticsApp(
                             if (section == null) MissingRecord(onHome)
                             else LocationRoute(section.name, section.location, onBack)
                         }
-                        composable(Routes.API) {
-                            if (user.isAdmin) ApiRoute(onBack, apiViewModel)
-                        }
                         composable(Routes.REMINDERS) {
                             if (!user.isAdmin) com.example.task_3.ui.users.ReminderScreen(
                                 user.reminderHours, action, onBack, viewModel::saveReminderHours,
@@ -122,7 +119,6 @@ fun SportsAnalyticsApp(
                                 { navController.navigate(Routes.COACHES) },
                                 viewModel::logout,
                                 { navController.navigate(Routes.PROFILE) { launchSingleTop = true } },
-                                { navController.navigate(Routes.API) { launchSingleTop = true } },
                             )
                         }
                         composable(Routes.COACHES) {

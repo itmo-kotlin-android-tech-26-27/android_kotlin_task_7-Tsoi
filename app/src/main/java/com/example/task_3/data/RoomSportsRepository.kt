@@ -54,7 +54,11 @@ constructor(
                         else -> DEMO_COACH_PASSWORD
                     }
                 )
-            dao.updateUser(user.copy(passwordHash = digest.hash, passwordSalt = digest.salt))
+            dao.updateUser(user.copy(
+                passwordHash = digest.hash,
+                passwordSalt = digest.salt,
+                achievements = demoAchievements(user.login),
+            ))
         }
     }
 

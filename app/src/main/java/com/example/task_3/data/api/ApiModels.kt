@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 object LocalApiConfig {
     const val HOST = "127.0.0.1"
     const val PORT = 8080
-    const val TIMEZONE = "Europe/Moscow"
+    val TIMEZONE: String get() = java.time.ZoneId.systemDefault().id
     const val BASE_URL = "http://$HOST:$PORT"
 }
 

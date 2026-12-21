@@ -19,11 +19,7 @@ internal suspend fun seedDemoData(dao: SportsDao, hasher: PasswordHasher) {
             name = name,
             role = role,
             login = login,
-            achievements = when (login) {
-                "111" -> "Мастер спорта по боксу\nТренер первой категории"
-                "222" -> "Мастер спорта по плаванию\nЧемпионка Санкт-Петербурга"
-                else -> ""
-            },
+            achievements = demoAchievements(login),
             passwordHash = digest.hash,
             passwordSalt = digest.salt,
         )
@@ -113,3 +109,9 @@ private val DEMO_TRAINING_DAYS_AGO = listOf(2L, 1L)
 
 internal const val DEMO_ADMIN_PASSWORD = "123"
 internal const val DEMO_COACH_PASSWORD = "111"
+
+internal fun demoAchievements(login: String) = when (login) {
+    "111" -> "Мастер спорта по боксу\nТренер первой категории"
+    "222" -> "Мастер спорта по плаванию\nЧемпионка Санкт-Петербурга"
+    else -> ""
+}
