@@ -34,7 +34,7 @@ internal fun validatedName(value: String): String =
     }
 
 const val MAX_NAME_LENGTH = 100
-const val MIN_PASSWORD_LENGTH = 8
+const val MIN_PASSWORD_LENGTH = 3
 const val MAX_PASSWORD_LENGTH = 128
 const val MAX_LOGIN_LENGTH = 32
 const val MIN_LOGIN_LENGTH = 3
@@ -46,6 +46,6 @@ internal fun validatedLogin(value: String): String =
     }
 
 internal fun validatePassword(value: String) {
-    if (value.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH)
+    if (value.isBlank() || value.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH)
         throw RuleViolation(Rule.INVALID_PASSWORD)
 }
