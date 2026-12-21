@@ -158,8 +158,13 @@ constructor(
 
     fun removeStudent(id: String) = asUser { repository.removeStudent(it, id) }
 
-    fun saveAttendance(groupId: String, date: LocalDate, present: Set<String>) = asUser {
-        repository.saveAttendance(it, groupId, date, present)
+    fun saveAttendance(
+        groupId: String,
+        date: LocalDate,
+        present: Set<String>,
+        feedback: Map<String, String>,
+    ) = asUser {
+        repository.saveAttendance(it, groupId, date, present, feedback)
     }
 
     fun deleteTraining(id: String) = asUser { repository.deleteTraining(it, id) }

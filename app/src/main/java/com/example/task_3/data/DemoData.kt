@@ -3,6 +3,7 @@ package com.example.task_3.data
 import com.example.task_3.data.local.AttendanceEntity
 import com.example.task_3.data.local.GroupEntity
 import com.example.task_3.data.local.SectionCoachEntity
+import com.example.task_3.data.local.ScheduleEntity
 import com.example.task_3.data.local.SectionEntity
 import com.example.task_3.data.local.SportsDao
 import com.example.task_3.data.local.StudentEntity
@@ -78,12 +79,21 @@ internal suspend fun seedDemoData(dao: SportsDao, hasher: PasswordHasher) {
                 )
             }
         dao.insertStudents(students)
+        dao.insertSchedule(
+            ScheduleEntity(newId(), groupId, today.plusDays(1).toEpochDay(), (16 + index) * 60, (17 + index) * 60)
+        )
         DEMO_TRAINING_DAYS_AGO.forEach { daysAgo ->
             val training = TrainingEntity(newId(), groupId, today.minusDays(daysAgo).toEpochDay())
             dao.insertTraining(training)
             dao.upsertAttendance(
                 students.mapIndexed { studentIndex, student ->
-                    AttendanceEntity(training.id, student.id, studentIndex != index)
+                    val present = (studentIndex + daysAgo) % students.size != index.toLong()
+                    val note = when {
+                        !present -> "Пропуск по болезни. Повторить разминку на следующем занятии."
+                        daysAgo == 1L -> "Отличный темп. Продолжить работу над техникой."
+                        else -> "Хорошо выполнил комплекс упражнений."
+                    }
+                    AttendanceEntity(training.id, student.id, present, note)
                 }
             )
         }

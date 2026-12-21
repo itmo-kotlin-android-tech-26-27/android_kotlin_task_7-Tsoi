@@ -39,6 +39,7 @@ interface SportsRepository {
         groupId: String,
         date: LocalDate,
         presentIds: Set<String>,
+        feedback: Map<String, String> = emptyMap(),
     )
 
     suspend fun deleteTraining(actorId: Long, trainingId: String)

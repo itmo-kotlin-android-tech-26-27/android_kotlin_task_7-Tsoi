@@ -54,7 +54,7 @@ fun GroupScreen(
     onAddStudent: (String) -> Unit,
     onRemoveStudent: (String) -> Unit,
     onDeleteGroup: () -> Unit,
-    onSaveAttendance: (LocalDate, Set<String>) -> Unit,
+    onSaveAttendance: (LocalDate, Set<String>, Map<String, String>) -> Unit,
     onDeleteTraining: (String) -> Unit,
     onChangeCoach: (Long) -> Unit,
     onAddSchedule: (LocalDate, Int, Int) -> Unit,
@@ -62,6 +62,12 @@ fun GroupScreen(
     onDeleteSchedule: (String) -> Unit,
     onLocation: (() -> Unit)? = null,
 ) {
+    var studentId by rememberSaveable(group.id) { mutableStateOf<String?>(null) }
+    group.students.firstOrNull { it.id == studentId }?.let { student ->
+        androidx.activity.compose.BackHandler { studentId = null }
+        StudentScreen(student, group, sectionName) { studentId = null }
+        return
+    }
     var adding by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var assigning by rememberSaveable { mutableStateOf(false) }
@@ -171,10 +177,9 @@ fun GroupScreen(
                     item { AppButton(stringResource(R.string.add_student), { adding = true }) }
                 items(group.activeStudents, key = { it.id }) { student ->
                     Row {
-                        Text(
-                            student.name,
-                            Modifier.weight(1f).padding(vertical = AppDimens.spaceSmall),
-                        )
+                        TextButton({ studentId = student.id }, Modifier.weight(1f)) {
+                            Text(student.name, Modifier.fillMaxWidth())
+                        }
                         if (canEdit)
                             TextButton(
                                 onClick = { removingStudent = student.id },
@@ -194,7 +199,7 @@ fun GroupScreen(
                         canEdit,
                         action,
                         { selectedDay = it.toEpochDay() },
-                        { onSaveAttendance(selectedDate, it) },
+                        { present, feedback -> onSaveAttendance(selectedDate, present, feedback) },
                         { removingTraining = it },
                     )
                 }
@@ -206,7 +211,10 @@ fun GroupScreen(
                 }
                 items(group.trainings, key = { it.id }) { training ->
                     OutlinedButton(
-                        onClick = { selectedDay = training.date.toEpochDay() },
+                        onClick = {
+                            selectedDay = training.date.toEpochDay()
+                            scope.launch { listState.animateScrollToItem(journalItemIndex) }
+                        },
                         enabled = !action.busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {

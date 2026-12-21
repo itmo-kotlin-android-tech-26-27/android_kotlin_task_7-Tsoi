@@ -227,13 +227,15 @@ constructor(
         groupId: String,
         date: LocalDate,
         presentIds: Set<String>,
+        feedback: Map<String, String>,
     ) = database.withTransaction {
         requireGroupManager(actorId, groupId)
         if (date.isAfter(LocalDate.now())) throw RuleViolation(Rule.INVALID_DATE)
         val existing = dao.training(groupId, date.toEpochDay())
+        val previous = existing?.let { dao.attendance(it.id).associateBy { row -> row.studentId } }
         val roster =
-            if (existing != null) {
-                dao.attendance(existing.id).map { it.studentId }.toSet()
+            if (previous != null) {
+                previous.keys
             } else {
                 dao.students(groupId)
                     .filter {
@@ -244,13 +246,20 @@ constructor(
                     .toSet()
             }
         if (roster.isEmpty()) throw RuleViolation(Rule.EMPTY_ROSTER)
-        if (!roster.containsAll(presentIds)) throw RuleViolation(Rule.STALE_DATA)
+        if (!roster.containsAll(presentIds) || !roster.containsAll(feedback.keys))
+            throw RuleViolation(Rule.STALE_DATA)
+        require(feedback.values.all { it.length <= com.example.task_3.domain.MAX_FEEDBACK_LENGTH })
         val training =
             existing
                 ?: TrainingEntity(newId(), groupId, date.toEpochDay()).also {
                     dao.insertTraining(it)
                 }
-        dao.upsertAttendance(roster.map { AttendanceEntity(training.id, it, it in presentIds) })
+        dao.upsertAttendance(
+            roster.map { id ->
+                val note = feedback[id]?.trim() ?: previous?.get(id)?.feedback.orEmpty()
+                AttendanceEntity(training.id, id, id in presentIds, note)
+            }
+        )
     }
 
     override suspend fun deleteTraining(actorId: Long, trainingId: String) =

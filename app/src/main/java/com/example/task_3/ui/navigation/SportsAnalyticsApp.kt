@@ -177,8 +177,8 @@ fun SportsAnalyticsApp(
                                     { viewModel.addStudent(group.id, it) },
                                     viewModel::removeStudent,
                                     { viewModel.deleteGroup(group.id) },
-                                    { date, present ->
-                                        viewModel.saveAttendance(group.id, date, present)
+                                    { date, present, feedback ->
+                                        viewModel.saveAttendance(group.id, date, present, feedback)
                                     },
                                     viewModel::deleteTraining,
                                     { viewModel.changeGroupCoach(group.id, it) },

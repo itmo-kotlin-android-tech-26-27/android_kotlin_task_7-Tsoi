@@ -64,8 +64,8 @@
     <string name="training_saved">Тренировка сохранена</string>
     <string name="present">Присутствовал</string>
     <string name="absent">Отсутствовал</string>
-    <string name="unsaved_changes">Есть несохранённые отметки</string>
-    <string name="save_attendance">Сохранить посещаемость</string>
+    <string name="unsaved_changes">Есть несохранённые изменения</string>
+    <string name="save_attendance">Сохранить журнал</string>
     <string name="delete_training">Удалить тренировку</string>
     <string name="students_title">Ученики группы</string>
     <string name="add_student">Добавить ученика</string>
@@ -169,4 +169,8 @@
     <string name="achievements_hint">Каждое достижение с новой строки</string>
     <string name="my_groups">Мои секции и группы</string>
     <string name="no_groups_yet">Пока нет групп</string>
+    <string name="feedback">Комментарий тренера</string>
+    <string name="student_attendance">Посещаемость ученика</string>
+    <string name="student_visits">Посещено %1$d из %2$d · Пропущено %3$d</string>
+    <string name="student_history">История и обратная связь</string>
 </resources>
